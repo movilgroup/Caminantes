@@ -1,5 +1,5 @@
 const promoApi = (() => {
-  const destino = "https://script.google.com/macros/s/AKfycbzJCwUQ7d6BL3fNLHSpBC0xJSMDD-l6aZypLpZ18bdyXKDWfsOFXPLYOVA0ARMpOY2W/exec";
+  const destino = "https://script.google.com/macros/s/AKfycbzpzwLzjgpiydO4TvU-T33v7-FGzARkHqwP-OF0K7c92WX0JbBNgq-mS_KSg9ld-8Ab/exec";
   const claveSesion = "caminantes.promo.sesion";
 
   async function enviar(accion, datos = {}) {

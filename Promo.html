@@ -58,8 +58,7 @@
     .pie-derechos { margin-top: auto; }
     #carga-exitosa { width: min(320px, calc(100% - 32px)); padding: 24px; border: 0; border-radius: 14px; background: #167344; color: #fff; text-align: center; }
     #carga-exitosa::backdrop { background: rgb(0 0 0 / 65%); }
-    #carga-exitosa h2 { margin: 0 0 18px; font-size: 22px; }
-    #carga-exitosa button { min-width: 120px; border-color: #fff; }
+    #carga-exitosa h2 { margin: 0; font-size: 22px; }
   </style>
 </head>
 <body>
@@ -128,10 +127,7 @@
   </main>
 
   <dialog id="carga-exitosa" aria-labelledby="titulo-carga-exitosa">
-    <h2 id="titulo-carga-exitosa">Carga Exitosa</h2>
-    <form method="dialog">
-      <button autofocus>Aceptar</button>
-    </form>
+    <h2 id="titulo-carga-exitosa">Carga exitosa</h2>
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
@@ -157,6 +153,7 @@
     const opcionesPSR = new Map();
     let zonaElegida = "";
     let cargaPendiente;
+    let cierreAviso;
 
     function actualizarCodigos() {
       const opciones = [];
@@ -269,7 +266,10 @@
       if (!zona.disabled) estado.textContent = "";
     });
 
-    cargaExitosa.addEventListener("close", () => zona.focus());
+    cargaExitosa.addEventListener("close", () => {
+      clearTimeout(cierreAviso);
+      zona.focus();
+    });
 
     formulario.addEventListener("submit", async event => {
       event.preventDefault();
@@ -319,6 +319,7 @@
       borrarFormulario();
       estado.textContent = "";
       cargaExitosa.showModal();
+      cierreAviso = setTimeout(() => cargaExitosa.close(), 5000);
     });
 
     window.addEventListener("pageshow", async event => {
