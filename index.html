@@ -88,7 +88,8 @@
       text-align: left;
     }
 
-    #login-form h1 { margin: 0; font-size: 24px; text-align: center; }
+    #login-form h1, #login-form label { text-align: center; }
+    #login-form h1 { margin: 0; font-size: 24px; }
     #login-form label { display: block; margin-bottom: 6px; }
 
     #login-form input {
@@ -125,7 +126,7 @@
           <h1>Iniciar sesión</h1>
           <div>
             <label for="usuario">Usuario</label>
-            <input id="usuario" name="usuario" type="text" autocomplete="username" autocapitalize="none" required>
+            <input id="usuario" name="usuario" type="text" autocomplete="username" autocapitalize="characters" required>
           </div>
           <div>
             <label for="contrasena">Contraseña</label>
@@ -147,6 +148,7 @@
     </footer>
   </div>
 
+  <script src="promo-api.js"></script>
   <script>
     const botonPromo = document.getElementById("btn-promo");
 
@@ -169,30 +171,41 @@
       botonPromo.focus();
     }
 
+    usuario.addEventListener("input", event => {
+      if (event.isComposing) return;
+      const texto = usuario.value;
+      const mayusculas = texto.toUpperCase();
+      if (texto === mayusculas) return;
+      const inicio = texto.slice(0, usuario.selectionStart).toUpperCase().length;
+      const fin = texto.slice(0, usuario.selectionEnd).toUpperCase().length;
+      usuario.value = mayusculas;
+      usuario.setSelectionRange(inicio, fin);
+    });
+
     formulario.addEventListener("submit", async event => {
       event.preventDefault();
-      const nombreIngresado = usuario.value.trim();
+      const nombreIngresado = usuario.value.trim().toUpperCase();
       const claveIngresada = contrasena.value;
       ingresar.disabled = true;
       estado.textContent = "Verificando…";
       loader.hidden = false;
 
       try {
-        const respuesta = await fetch("/api/sesion", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ usuario: nombreIngresado, clave: claveIngresada })
-        });
-        if (respuesta.status === 401) {
+        const respuesta = await promoApi.ingresar(nombreIngresado, claveIngresada);
+        if (respuesta.error === "invalid_credentials") {
           estado.textContent = "Usuario o contraseña incorrectos.";
           contrasena.select();
           return;
         }
-        if (respuesta.status === 429) {
+        if (respuesta.error === "too_many_attempts") {
           estado.textContent = "Demasiados intentos. Esperá un momento antes de volver a intentar.";
           return;
         }
-        if (!respuesta.ok) throw new Error("No se pudo iniciar sesión");
+        if (["not_configured", "invalid_record"].includes(respuesta.error)) {
+          estado.textContent = "El inicio de sesión todavía no está configurado en Google Apps Script.";
+          return;
+        }
+        if (!respuesta.token) throw new Error("No se pudo iniciar sesión");
         mostrarMenu();
       } catch {
         estado.textContent = "No se pudo iniciar sesión. Volvé a intentarlo.";
@@ -209,19 +222,16 @@
     }
 
     cerrarSesion.addEventListener("click", async () => {
-      const respuesta = await fetch("/api/sesion", { method: "DELETE" }).catch(() => null);
-      if (respuesta?.ok) {
-        mostrarLogin();
-        usuario.focus();
-      } else {
-        alert("No se pudo cerrar sesión. Volvé a intentarlo.");
-      }
+      const confirmada = await promoApi.salir().catch(() => false);
+      mostrarLogin();
+      usuario.focus();
+      if (!confirmada) estado.textContent = "Se cerró la sesión en este navegador, pero Google no confirmó la salida.";
     });
 
     window.addEventListener("pageshow", async () => {
-      const respuesta = await fetch("/api/sesion").catch(() => null);
+      const respuesta = await promoApi.verificar().catch(() => null);
       if (respuesta?.ok) mostrarMenu();
-      else if (respuesta?.status === 401) mostrarLogin();
+      else if (respuesta?.error === "authentication_required") mostrarLogin();
     });
 
   </script>

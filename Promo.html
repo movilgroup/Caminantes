@@ -28,8 +28,9 @@
     label { display: block; margin-bottom: 6px; }
     .obligatorio { color: #ff6876; }
     fieldset { display: grid; gap: 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
-    input, select, button { font: inherit; border-radius: 10px; min-height: 46px; }
-    input, select { width: 100%; padding: 10px; border: 1px solid #666; background: #212121; color: #fff; }
+    input, select, textarea, button { font: inherit; border-radius: 10px; min-height: 46px; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #666; background: #212121; color: #fff; }
+    textarea { resize: vertical; }
     input[readonly], select:disabled { background: #181818; color: #ccc; }
     input[readonly].seleccionado, select.seleccionado, #promo:valid { background: #a51d2d; border-color: #e36470; color: #fff; }
     select option { background: #212121; color: #fff; }
@@ -108,9 +109,12 @@
           <select id="promo" name="promo" required>
             <option value="">Seleccioná una promo</option>
             <option>$5.000</option>
-            <option>Carga $4.000 y llevate $9.000</option>
             <option>Carga $5.000 y llevate $9.000</option>
           </select>
+        </div>
+        <div>
+          <label for="observaciones">Observaciones</label>
+          <textarea id="observaciones" name="observaciones" rows="3" maxlength="500"></textarea>
         </div>
         <div class="fila">
           <button id="confirmar" type="submit" disabled>Confirmar</button>
@@ -131,8 +135,8 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+  <script src="promo-api.js"></script>
   <script>
-    const apiPromos = "/api/promos";
     const formulario = document.getElementById("form-promo");
     const campos = document.getElementById("campos-promo");
     const zona = formulario.elements.zona;
@@ -187,13 +191,13 @@
     }
 
     async function iniciar() {
-      const respuesta = await fetch("/api/contexto");
-      if (respuesta.status === 401) {
+      const respuesta = await promoApi.contexto();
+      if (respuesta.error === "authentication_required") {
         window.location.replace("index.html");
         return;
       }
-      if (!respuesta.ok) throw new Error("No se pudieron cargar los PSR");
-      const { vendedor, supervisor, psr: registrosPSR } = await respuesta.json();
+      if (!Array.isArray(respuesta.psr)) throw new Error("No se pudieron cargar los PSR");
+      const { vendedor, supervisor, psr: registrosPSR } = respuesta;
 
       formulario.elements.vendedor.defaultValue = vendedor;
       formulario.elements.supervisor.defaultValue = supervisor;
@@ -278,6 +282,7 @@
       delete registro.supervisor;
       registro.codigoPSR = seleccionado.codigo;
       registro.lote = registro.lote.toUpperCase();
+      registro.observaciones = registro.observaciones.trim();
       const datos = JSON.stringify(registro);
 
       try {
@@ -295,22 +300,12 @@
         loader.querySelector(".loader-texto").textContent = estado.textContent;
         loader.hidden = false;
         // El servidor debe usar id para evitar duplicados y devolverlo solo después de guardar la fila.
-        const respuesta = await fetch(apiPromos, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...registro, fecha, id }),
-          redirect: "error",
-          signal: AbortSignal.timeout(20000)
-        });
-        if (respuesta.status === 401) {
+        const respuesta = await promoApi.guardar({ ...registro, fecha, id });
+        if (respuesta.error === "authentication_required") {
           estado.textContent = "La sesión venció. Volvé al menú e iniciá sesión antes de cargar nuevamente.";
           return;
         }
-        if ([404, 405, 501].includes(respuesta.status)) {
-          estado.textContent = "El servicio de guardado en Google Sheets todavía no está conectado.";
-          return;
-        }
-        if (![200, 201].includes(respuesta.status) || (await respuesta.json())?.id !== id) {
+        if (respuesta.id !== id) {
           throw new Error("Sin confirmación de guardado");
         }
       } catch {
@@ -328,8 +323,8 @@
 
     window.addEventListener("pageshow", async event => {
       if (!event.persisted) return;
-      const respuesta = await fetch("/api/sesion").catch(() => null);
-      if (respuesta?.status === 401) window.location.replace("index.html");
+      const respuesta = await promoApi.verificar().catch(() => null);
+      if (respuesta?.error === "authentication_required") window.location.replace("index.html");
     });
 
     iniciar().catch(() => {
