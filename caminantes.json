@@ -1,0 +1,188 @@
+[
+  {
+    "Supervisor": "CAPITAL- Dos Santos, Osvaldo",
+    "Caminante": "Acosta, Claudia Patricia",
+    "Usuario": "ACOSTAP",
+    "Clave": "123123"
+  },
+  {
+    "Supervisor": "CAPITAL- Dos Santos, Osvaldo",
+    "Caminante": "Andino, Matias Nicolas",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "CAPITAL- Dos Santos, Osvaldo",
+    "Caminante": "Arguello, Fabricio Nahuel",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "CAPITAL- Dos Santos, Osvaldo",
+    "Caminante": "Borjas, Jose Alberto",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "CAPITAL- Dos Santos, Osvaldo",
+    "Caminante": "Molina, Pedro Javier",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "CAPITAL- Dos Santos, Osvaldo",
+    "Caminante": "Morales, Roberto Daniel",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "CAPITAL- Dos Santos, Osvaldo",
+    "Caminante": "Lugo Miño, Yamila Soledad",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "POSADAS- Gimenez, Osvaldo",
+    "Caminante": "Gaitano, Renzo Gustavo",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "POSADAS- Gimenez, Osvaldo",
+    "Caminante": "Miranda, Rita Daniela Andrea",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "POSADAS- Gimenez, Osvaldo",
+    "Caminante": "Monzon, Vanina Gisella",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "POSADAS- Gimenez, Osvaldo",
+    "Caminante": "Pedrozo, Sebastian Jesus",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "POSADAS- Gimenez, Osvaldo",
+    "Caminante": "Veron, Alejandro Ramon",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 1- Aballay, Carlos",
+    "Caminante": "Ayala, Federico Antonio",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 1- Aballay, Carlos",
+    "Caminante": "Defilipi, Diego Norberto",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 1- Aballay, Carlos",
+    "Caminante": "Manfroni, Hernando Agustin",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 1- Aballay, Carlos",
+    "Caminante": "Ramirez, Manuel",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 1- Aballay, Carlos",
+    "Caminante": "Sotomayor Barboza, Mauro Esteban",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 1- Aballay, Carlos",
+    "Caminante": "Marin, Fernando Exequiel",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 1- Aballay, Carlos",
+    "Caminante": "Yeri, Jorge Tomas",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 2- Rusconi, Mariano",
+    "Caminante": "Ayala, Dario Luis",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 2- Rusconi, Mariano",
+    "Caminante": "Clausse, Julio Hernan",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 2- Rusconi, Mariano",
+    "Caminante": "Martinez, Alan Santiago",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 2- Rusconi, Mariano",
+    "Caminante": "Fernandez, Pablo David",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 2- Rusconi, Mariano",
+    "Caminante": "Merlo, Matias Martin",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "INTERIOR 2- Rusconi, Mariano",
+    "Caminante": "Vargas, Roxana Nataly",
+    "Usuario": "",
+    "Clave": ""
+  },
+  {
+    "Supervisor": "FORMOSA- Artaza, David",
+    "Caminante": "Baez, Lucas Martin",
+    "Usuario": "BAEZL",
+    "Clave": "123456"
+  },
+  {
+    "Supervisor": "FORMOSA- Artaza, David",
+    "Caminante": "Castillo, Maira Ailin",
+    "Usuario": "CASTILLOA",
+    "Clave": "123456"
+  },
+  {
+    "Supervisor": "FORMOSA- Artaza, David",
+    "Caminante": "Gavilan, Lisandro Mauricio",
+    "Usuario": "GAVILANL",
+    "Clave": "123456"
+  },
+  {
+    "Supervisor": "FORMOSA- Artaza, David",
+    "Caminante": "Galvan, Matias Gabriel",
+    "Usuario": "GALVAN",
+    "Clave": "123456"
+  },
+  {
+    "Supervisor": "FORMOSA- Artaza, David",
+    "Caminante": "Rivas, Ezequiel Orlando",
+    "Usuario": "RIVASE",
+    "Clave": "123456"
+  },
+  {
+    "Supervisor": "FORMOSA- Artaza, David",
+    "Caminante": "Villalba, Sebastian Andres",
+    "Usuario": "ANDRESV",
+    "Clave": "123456"
+  }
+]
