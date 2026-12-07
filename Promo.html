@@ -24,7 +24,9 @@
       flex-direction: column;
     }
     .marca { display: block; width: 92px; margin: 8px auto 16px; }
-    h1 { margin: 0 0 24px; text-align: center; font-size: 26px; }
+    .nombre-usuario { margin: 0 0 8px; text-align: center; font-size: 20px; }
+    .contador-lotes { margin: 0 0 24px; text-align: center; color: #ddd; font-size: 14px; }
+    .contador-lotes strong { color: #fff; }
     label { display: block; margin-bottom: 6px; }
     .obligatorio { color: #ff6876; }
     fieldset { display: grid; gap: 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -46,6 +48,11 @@
       .fila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .ayuda { display: block; margin-top: 6px; color: #bbb; font-size: 13px; }
+    .campo-con-tilde { position: relative; }
+    .campo-con-tilde input { padding-right: 36px; }
+    .tilde { display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #ff6876; font-weight: bold; pointer-events: none; }
+    .campo-con-tilde input:valid + .tilde { display: block; }
+    .error-lote:not(:empty) { display: block; margin-top: 6px; color: #ff6876; font-size: 13px; }
     button { padding: 10px 8px; border: 1px solid #666; background: transparent; color: #fff; cursor: pointer; }
     #confirmar { border-color: transparent; background: #167344; }
     #borrar { border-color: transparent; background: #215ab5; }
@@ -68,7 +75,10 @@
   </div>
   <main>
     <img class="marca" src="logo%20claro.png" alt="Claro">
-    <h1>Promo</h1>
+    <h1 id="nombre-usuario" class="nombre-usuario" hidden></h1>
+    <p id="contador-lotes" class="contador-lotes" role="status" hidden>
+      Cantidad de Lotes registrados: <strong id="cantidad-lotes">…</strong>
+    </p>
     <form id="form-promo" method="post" hidden>
       <fieldset id="campos-promo" disabled>
         <div>
@@ -94,13 +104,20 @@
         <div class="fila">
           <div>
             <label for="lote">Lote <span class="obligatorio" aria-hidden="true">*</span></label>
-            <input id="lote" name="lote" pattern="[A-Za-z]{3}[0-9]{4}" maxlength="7" autocapitalize="characters" aria-describedby="formato-lote" required>
-            <small id="formato-lote" class="ayuda">3 letras y 4 números (ABC1234)</small>
+            <div class="campo-con-tilde">
+              <input id="lote" name="lote" placeholder="ABC1234" pattern="[A-Za-z]{3}[0-9]{4}" maxlength="7" autocapitalize="characters" aria-describedby="error-lote formato-lote" required>
+              <span class="tilde" aria-hidden="true">✓</span>
+            </div>
+            <small id="error-lote" class="error-lote" role="status"></small>
+            <small id="formato-lote" class="ayuda">3 letras y 4 números</small>
           </div>
           <div>
             <label for="linea">Línea <span class="obligatorio" aria-hidden="true">*</span></label>
-            <input id="linea" name="linea" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" aria-describedby="formato-linea" required>
-            <small id="formato-linea" class="ayuda">Exactamente 10 dígitos</small>
+            <div class="campo-con-tilde">
+              <input id="linea" name="linea" type="text" placeholder="3xxx-xxxxxx" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" aria-describedby="formato-linea" required>
+              <span class="tilde" aria-hidden="true">✓</span>
+            </div>
+            <small id="formato-linea" class="ayuda">Exactamente 10 dígitos, sin guion</small>
           </div>
         </div>
         <div>
@@ -137,6 +154,11 @@
     const campos = document.getElementById("campos-promo");
     const zona = formulario.elements.zona;
     const codigoPSR = formulario.elements.codigoPSR;
+    const lote = formulario.elements.lote;
+    const errorLote = document.getElementById("error-lote");
+    const nombreUsuario = document.getElementById("nombre-usuario");
+    const contadorLotes = document.getElementById("contador-lotes");
+    const cantidadLotes = document.getElementById("cantidad-lotes");
     const selectorPSR = typeof TomSelect === "function" ? new TomSelect(codigoPSR, {
       create: false,
       sortField: { field: "text", direction: "asc" },
@@ -154,6 +176,8 @@
     let zonaElegida = "";
     let cargaPendiente;
     let cierreAviso;
+    let revisionLote = 0;
+    let revisionContador = 0;
 
     function actualizarCodigos() {
       const opciones = [];
@@ -187,6 +211,16 @@
       confirmar.disabled = !seleccionado;
     }
 
+    async function actualizarContador() {
+      const revision = ++revisionContador;
+      loader.querySelector(".loader-texto").textContent = "Cargando lotes…";
+      loader.hidden = false;
+      const respuesta = await promoApi.contarLotes().catch(() => null);
+      if (revision !== revisionContador) return;
+      cantidadLotes.textContent = promoApi.formatearCantidadLotes(respuesta);
+      loader.hidden = true;
+    }
+
     async function iniciar() {
       const respuesta = await promoApi.contexto();
       if (respuesta.error === "authentication_required") {
@@ -196,6 +230,9 @@
       if (!Array.isArray(respuesta.psr)) throw new Error("No se pudieron cargar los PSR");
       const { vendedor, supervisor, psr: registrosPSR } = respuesta;
 
+      nombreUsuario.textContent = vendedor;
+      nombreUsuario.hidden = false;
+      contadorLotes.hidden = false;
       formulario.elements.vendedor.defaultValue = vendedor;
       formulario.elements.supervisor.defaultValue = supervisor;
       formulario.hidden = false;
@@ -222,6 +259,7 @@
       zona.disabled = zonas.length === 0;
       actualizarCodigos();
       estado.textContent = zonas.length ? "" : "No hay zonas con códigos PSR para este vendedor.";
+      await actualizarContador();
     }
 
     zona.addEventListener("change", () => {
@@ -243,19 +281,36 @@
       });
     }
 
-    limitarInsercion(formulario.elements.lote, /^(?:[a-z]{0,2}|[a-z]{3}[0-9]{0,4})$/i);
+    limitarInsercion(lote, /^(?:[a-z]{0,2}|[a-z]{3}[0-9]{0,4})$/i);
     limitarInsercion(formulario.elements.linea, /^[0-9]{0,10}$/);
-    formulario.elements.lote.addEventListener("input", event => {
-      const campo = event.target;
-      if (campo.value === campo.value.toUpperCase()) return;
+    function mostrarLoteDuplicado(duplicado) {
+      const mensaje = duplicado ? "Lote ya cargado" : "";
+      lote.setCustomValidity(mensaje);
+      if (duplicado) lote.setAttribute("aria-invalid", "true");
+      else lote.removeAttribute("aria-invalid");
+      errorLote.textContent = mensaje;
+    }
 
-      const { selectionStart, selectionEnd } = campo;
-      campo.value = campo.value.toUpperCase();
-      campo.setSelectionRange(selectionStart, selectionEnd);
+    lote.addEventListener("input", async () => {
+      const revision = ++revisionLote;
+      mostrarLoteDuplicado(false);
+      const codigo = lote.value.toUpperCase();
+      if (codigo !== lote.value) {
+        const { selectionStart, selectionEnd } = lote;
+        lote.value = codigo;
+        lote.setSelectionRange(selectionStart, selectionEnd);
+      }
+      if (!lote.validity.valid || cargaPendiente?.lote === codigo) return;
+
+      // La comprobación al guardar sigue siendo obligatoria aunque falle esta consulta.
+      const respuesta = await promoApi.consultarLote(codigo).catch(() => null);
+      if (revision === revisionLote && respuesta?.duplicado === true) mostrarLoteDuplicado(true);
     });
 
     function borrarFormulario() {
       cargaPendiente = undefined;
+      revisionLote++;
+      mostrarLoteDuplicado(false);
       formulario.reset();
       zonaElegida = "";
       actualizarCodigos();
@@ -290,10 +345,11 @@
           const ahora = new Date();
           const mes = String(ahora.getMonth() + 1).padStart(2, "0");
           const dia = String(ahora.getDate()).padStart(2, "0");
-          cargaPendiente = { datos, id: crypto.randomUUID(), fecha: `${ahora.getFullYear()}-${mes}-${dia}` };
+          cargaPendiente = { datos, lote: registro.lote, id: crypto.randomUUID(), fecha: `${ahora.getFullYear()}-${mes}-${dia}` };
         }
 
         const { id, fecha } = cargaPendiente;
+        revisionLote++;
         campos.disabled = true;
         selectorPSR?.lock();
         estado.textContent = "Guardando en Google Sheets…";
@@ -305,9 +361,16 @@
           estado.textContent = "La sesión venció. Volvé al menú e iniciá sesión antes de cargar nuevamente.";
           return;
         }
+        if (respuesta.error === "duplicate_lot") {
+          cargaPendiente = undefined;
+          mostrarLoteDuplicado(true);
+          estado.textContent = "";
+          return;
+        }
         if (respuesta.id !== id) {
           throw new Error("Sin confirmación de guardado");
         }
+        await actualizarContador();
       } catch {
         estado.textContent = "No se pudo confirmar el guardado en Google Sheets. Volvé a intentarlo.";
         return;
@@ -326,6 +389,7 @@
       if (!event.persisted) return;
       const respuesta = await promoApi.verificar().catch(() => null);
       if (respuesta?.error === "authentication_required") window.location.replace("index.html");
+      else if (respuesta?.ok && !contadorLotes.hidden) actualizarContador();
     });
 
     iniciar().catch(() => {

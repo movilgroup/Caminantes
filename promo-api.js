@@ -1,6 +1,7 @@
 const promoApi = (() => {
-  const destino = "https://script.google.com/macros/s/AKfycbzpzwLzjgpiydO4TvU-T33v7-FGzARkHqwP-OF0K7c92WX0JbBNgq-mS_KSg9ld-8Ab/exec";
+  const destino = "https://script.google.com/macros/s/AKfycbyx9HLCDQbNaNLhOi2nN-0pGWg1puowkPwzFCPZJA0Z9Xv93cbyV6GpgS384NWZ-eqM/exec";
   const claveSesion = "caminantes.promo.sesion";
+  const formatoCantidad = new Intl.NumberFormat("es-AR");
 
   async function enviar(accion, datos = {}) {
     const token = sessionStorage.getItem(claveSesion);
@@ -30,6 +31,12 @@ const promoApi = (() => {
     },
     verificar: () => enviar("sesion"),
     contexto: () => enviar("contexto"),
+    contarLotes: () => enviar("contar_lotes"),
+    formatearCantidadLotes(respuesta) {
+      const cantidad = respuesta?.cantidad;
+      return Number.isSafeInteger(cantidad) && cantidad >= 0 ? formatoCantidad.format(cantidad) : "No disponible";
+    },
+    consultarLote: lote => enviar("consultar_lote", { lote }),
     guardar: carga => enviar("guardar", { carga }),
     async salir() {
       const token = sessionStorage.getItem(claveSesion);

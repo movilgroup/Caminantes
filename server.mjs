@@ -6,7 +6,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 const produccion = process.env.NODE_ENV === 'production';
 const puerto = Number(process.env.PORT ?? process.env.PROMOS_PORT ?? 5518);
 const destino = process.env.PROMOS_SCRIPT_URL ??
-  'https://script.google.com/macros/s/AKfycbx64lyFQuRuNrRKXjcgMqKMcBn-fIjT4iorF1DN7lSpRQE7leLwjMyOZEhoUbSNQLk/exec';
+  'https://script.google.com/macros/s/AKfycbyx9HLCDQbNaNLhOi2nN-0pGWg1puowkPwzFCPZJA0Z9Xv93cbyV6GpgS384NWZ-eqM/exec';
 const origen = new URL(process.env.PROMOS_ORIGIN ?? `http://127.0.0.1:${puerto}`).origin;
 const destinoValido = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(destino);
 if (produccion && (!origen.startsWith('https://') || !process.env.PROMOS_CUENTAS_JSON || !destinoValido)) {
@@ -50,9 +50,9 @@ setInterval(() => {
 }, 60000).unref();
 
 const archivosPublicos = new Set([
-  'index.html', 'Promo.html', 'logo claro.png', 'logo_movil.png', 'loader.css', 'logo-loader.png'
+  'index.html', 'Promo.html', 'promo-api.js', 'logo claro.png', 'logo_movil.png', 'loader.css', 'logo-loader.png'
 ]);
-const tipos = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.css': 'text/css; charset=utf-8' };
+const tipos = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
 function enviarJson(respuesta, estado, datos) {
   respuesta.writeHead(estado, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -194,7 +194,7 @@ createServer(async (peticion, respuesta) => {
 
   try {
     const prueba = await consultarScript(null);
-    if (prueba?.error === 'invalid_record') {
+    if (['invalid_record', 'authentication_required'].includes(prueba?.error)) {
       console.log('Apps Script respondió correctamente. La prueba no escribió filas.');
     } else {
       console.error('Apps Script no aceptó la prueba. Revisá que esté publicada la versión actual.');
