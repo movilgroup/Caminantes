@@ -13,7 +13,7 @@ function doPost(evento) {
   try {
     const cuerpo = evento?.postData?.contents;
     if (!cuerpo || cuerpo.length > 4096) return responder({ error: 'invalid_request' });
-    const { accion, usuario, clave, token, carga, lote } = JSON.parse(cuerpo);
+    const { accion, usuario, clave, token, carga, lote, fecha, codigoPSR } = JSON.parse(cuerpo);
     const propiedades = PropertiesService.getScriptProperties();
     if (accion === 'login') return responder(iniciarSesion(propiedades, usuario, clave));
 
@@ -34,6 +34,7 @@ function doPost(evento) {
     if (accion === 'contar_promociones_exitosas') {
       return responder({ cantidad: contarPromocionesExitosas(vendedor) });
     }
+    if (accion === 'buscar_lotes') return responder(buscarLotes(vendedor, lote, fecha, codigoPSR));
     if (accion === 'consultar_lote') {
       if (!loteValido(lote)) return responder({ error: 'invalid_lot' });
       const hoja = SpreadsheetApp.openById(PLANILLA_PROMOS).getSheetByName(PESTANA_PROMOS);
@@ -128,6 +129,60 @@ function loteCargado(hoja, ultimaFila, lote) {
     .createTextFinder('^\\s*' + lote + '\\s*$')
     .useRegularExpression(true).matchCase(false).matchEntireCell(true).findNext();
   return Boolean(coincidencia);
+}
+
+function fechaRegistroLote(valor) {
+  if (valor instanceof Date) return Utilities.formatDate(valor, ZONA_HORARIA_PROMOS, 'yyyy-MM-dd');
+  const texto = String(valor).trim();
+  const iso = /^([0-9]{4}-[0-9]{2}-[0-9]{2})(?:[ T]|$)/.exec(texto);
+  if (iso) return iso[1];
+
+  const local = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:\s|$)/.exec(texto);
+  if (!local) return '';
+  const [, dia, mes, anio] = local;
+  return `${anio}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+}
+
+function buscarLotes(vendedor, lote = '', fecha = '', codigoPSR = '') {
+  if (typeof lote !== 'string' || typeof fecha !== 'string' || typeof codigoPSR !== 'string') {
+    return { error: 'invalid_filters' };
+  }
+  const codigo = lote.trim().toUpperCase();
+  const filtroPSR = codigoPSR.trim();
+  if ((!codigo && !fecha && !filtroPSR) || (codigo && !loteValido(codigo)) || filtroPSR.length > 200) {
+    return { error: 'invalid_filters' };
+  }
+  if (fecha && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { error: 'invalid_filters' };
+
+  const hoja = SpreadsheetApp.openById(PLANILLA_PROMOS).getSheetByName(PESTANA_PROMOS);
+  const filas = hoja.getLastRow() - 1;
+  if (filas <= 0) return { lotes: [], masResultados: false, filtroPSR };
+
+  const nombreVendedor = normalizarNombre(vendedor);
+  const registros = hoja.getRange(2, 1, filas, Math.min(16, hoja.getMaxColumns())).getValues();
+  const lotes = [];
+  const limite = 50;
+  for (const registro of registros.reverse()) {
+    const [fechaRegistro, nombre, , , psrRegistro, loteRegistro, , promo, , nombrePSR] = registro;
+    if (normalizarNombre(nombre) !== nombreVendedor) continue;
+    const loteEncontrado = String(loteRegistro).trim().toUpperCase();
+    if (!loteEncontrado || (codigo && loteEncontrado !== codigo)) continue;
+    const codigoEncontrado = String(psrRegistro ?? '').trim();
+    if (filtroPSR && filtroPSR !== codigoEncontrado) continue;
+    const fechaEncontrada = fechaRegistroLote(fechaRegistro);
+    if (fecha && fecha !== fechaEncontrada) continue;
+    if (lotes.length === limite) return { lotes, masResultados: true, filtroPSR };
+    const estadoPromo = normalizarNombre(registro[15]); // Resultado en la columna P.
+    lotes.push({
+      lote: loteEncontrado,
+      codigoPSR: codigoEncontrado,
+      nombrePSR: String(nombrePSR ?? '').trim(),
+      fecha: fechaEncontrada,
+      promo: String(promo ?? '').trim(),
+      cumplioPromo: estadoPromo === 'si' ? true : estadoPromo === 'no' ? false : null
+    });
+  }
+  return { lotes, masResultados: false, filtroPSR };
 }
 
 function cargaValida(carga, parcial = false) {

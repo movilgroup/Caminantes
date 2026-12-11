@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#111111">
+  <title>Promoción</title>
+  <link rel="icon" href="logo_movil.png">
+  <link rel="stylesheet" href="secciones.css">
+  <link rel="stylesheet" href="loader.css">
+</head>
+<body>
+  <div id="loader" class="loader-pantalla" role="status" hidden>
+    <img class="loader-logo" src="logo-loader.png" alt="">
+    <span class="loader-texto">Cargando lotes…</span>
+  </div>
+  <main>
+    <header class="identidad-seccion">
+      <img src="logo%20claro.png" class="logo-seccion" alt="Claro">
+      <p id="nombre-usuario" class="nombre-usuario" hidden></p>
+    </header>
+    <h1>Promoción</h1>
+    <div id="resumen-promocion" class="resumen-promocion" role="status" hidden>
+      <p>Cantidad de Lotes registrados: <strong id="cantidad-lotes">…</strong></p>
+      <p class="contador-exitosas">Cantidad de Promociones Exitosas: <strong id="cantidad-exitosas">…</strong></p>
+    </div>
+    <nav id="opciones-promocion" class="opciones-promocion" aria-label="Opciones de Promoción" hidden>
+      <a href="Promo.html">Registrar Lotes</a>
+      <a href="ConsultarLotes.html">Consultar Lotes</a>
+      <a class="volver" href="index.html">Menú</a>
+    </nav>
+    <footer class="pie-derechos">© MovilGroup 2026. Todos los derechos reservados.</footer>
+  </main>
+
+  <script src="promo-api.js"></script>
+  <script type="module" src="identidad-seccion.js"></script>
+  <script>
+    const loader = document.getElementById("loader");
+    const resumen = document.getElementById("resumen-promocion");
+    const opciones = document.getElementById("opciones-promocion");
+    const cantidadLotes = document.getElementById("cantidad-lotes");
+    const cantidadExitosas = document.getElementById("cantidad-exitosas");
+
+    async function mostrarPromocion() {
+      if (!promoApi.haySesion()) {
+        window.location.replace("index.html");
+        return;
+      }
+
+      loader.hidden = false;
+      const [lotes, promociones] = await Promise.all([
+        promoApi.contarLotes().catch(() => null),
+        promoApi.contarPromocionesExitosas().catch(() => null)
+      ]);
+      if (lotes?.error === "authentication_required" || promociones?.error === "authentication_required") {
+        window.location.replace("index.html");
+        return;
+      }
+
+      cantidadLotes.textContent = promoApi.formatearCantidad(lotes);
+      cantidadExitosas.textContent = promoApi.formatearCantidad(promociones);
+      resumen.hidden = false;
+      opciones.hidden = false;
+      loader.hidden = true;
+    }
+
+    mostrarPromocion();
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) mostrarPromocion();
+    });
+  </script>
+</body>
+</html>

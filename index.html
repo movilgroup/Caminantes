@@ -41,8 +41,6 @@
     .contenido-menu.en-login { margin: auto; width: min(100%, 360px); }
     #resumen-menu { margin-bottom: 16px; }
     .nombre-usuario { margin: 0 0 4px; color: #ff6876; font-size: 18px; }
-    .contador-menu { margin: 0; color: #ddd; font-size: 14px; }
-    .contador-exitosas { color: #80e69a; }
 
     .btn {
       display: grid;
@@ -61,14 +59,14 @@
 
     .logo {
       display: block;
-      width: 140px;
+      width: 92px;
       max-width: 100%;
       margin: 0 auto 16px;
     }
 
-    .en-login .logo { margin-bottom: 24px; }
+    .en-login .logo { width: 140px; margin-bottom: 24px; }
     @media (max-width: 480px) {
-      .contenido-menu:not(.en-login) .logo { width: 104px; margin-bottom: 12px; }
+      .contenido-menu:not(.en-login) .logo { margin-bottom: 12px; }
     }
 
     .btn-claro {
@@ -88,7 +86,7 @@
     :focus-visible { outline: 2px solid #ff8888; outline-offset: 3px; }
     .btn:disabled { opacity: .65; cursor: default; }
 
-    .hidden { display: none; }
+    .opciones-menu:not([hidden]) { display: grid; gap: 12px; }
 
     #login-form {
       display: grid;
@@ -134,7 +132,7 @@
     <main class="contenido-menu en-login">
       <img src="logo%20claro.png" class="logo" alt="Claro">
 
-      <section id="seccion-login">
+      <section id="seccion-login" hidden>
         <form id="login-form" method="post">
           <h1>Iniciar sesión</h1>
           <div>
@@ -152,10 +150,12 @@
 
       <div id="resumen-menu" hidden>
         <h1 id="nombre-usuario" class="nombre-usuario" hidden></h1>
-        <p class="contador-menu" role="status">Cantidad de Lotes registrados: <strong id="cantidad-lotes">…</strong></p>
-        <p class="contador-menu contador-exitosas" role="status">Cantidad Promociones Exitosas: <strong id="cantidad-promociones-exitosas">…</strong></p>
       </div>
-      <a id="btn-promo" class="btn btn-claro hidden" href="Promo.html">Promoción</a>
+      <nav id="opciones-menu" class="opciones-menu" aria-label="Menú principal" hidden>
+        <a id="btn-promo" class="btn btn-claro" href="Promocion.html">Promoción</a>
+        <a class="btn btn-claro" href="PlanificacionSemanal.html">Planificación Semanal</a>
+        <a class="btn btn-claro" href="Agenda.html">Agenda</a>
+      </nav>
     </main>
 
     <footer>
@@ -169,6 +169,7 @@
   <script src="promo-api.js"></script>
   <script>
     const contenidoMenu = document.querySelector(".contenido-menu");
+    const opcionesMenu = document.getElementById("opciones-menu");
     const botonPromo = document.getElementById("btn-promo");
 
     const seccionLogin = document.getElementById("seccion-login");
@@ -183,37 +184,26 @@
     const textoLoader = loader.querySelector(".loader-texto");
     const resumenMenu = document.getElementById("resumen-menu");
     const nombreUsuario = document.getElementById("nombre-usuario");
-    const cantidadLotes = document.getElementById("cantidad-lotes");
-    const cantidadPromocionesExitosas = document.getElementById("cantidad-promociones-exitosas");
 
-    async function mostrarMenu() {
-      pieMenu.hidden = true;
-      textoLoader.textContent = "Cargando resumen…";
-      loader.hidden = false;
-      const [perfil, lotes, promociones] = await Promise.all([
-        promoApi.contexto().catch(() => null),
-        promoApi.contarLotes().catch(() => null),
-        promoApi.contarPromocionesExitosas().catch(() => null)
-      ]);
-      loader.hidden = true;
-      if ([perfil, lotes, promociones].some(respuesta => respuesta?.error === "authentication_required")) {
+    function mostrarMenu() {
+      contenidoMenu.classList.remove("en-login");
+      seccionLogin.hidden = true;
+      resumenMenu.hidden = false;
+      opcionesMenu.hidden = false;
+      pieMenu.hidden = false;
+    }
+
+    async function actualizarResumen() {
+      const perfil = await promoApi.contexto().catch(() => null);
+      if (opcionesMenu.hidden) return;
+      if (perfil?.error === "authentication_required") {
         mostrarLogin();
         estado.textContent = "La sesión venció. Volvé a iniciar sesión.";
         return;
       }
 
-      formulario.reset();
-      estado.textContent = "";
-      contenidoMenu.classList.remove("en-login");
-      seccionLogin.classList.add("hidden");
       nombreUsuario.textContent = perfil?.vendedor ?? "";
       nombreUsuario.hidden = !nombreUsuario.textContent;
-      cantidadLotes.textContent = promoApi.formatearCantidad(lotes);
-      cantidadPromocionesExitosas.textContent = promoApi.formatearCantidad(promociones);
-      resumenMenu.hidden = false;
-      botonPromo.classList.remove("hidden");
-      pieMenu.hidden = false;
-      botonPromo.focus();
     }
 
     usuario.addEventListener("input", event => {
@@ -252,7 +242,11 @@
           return;
         }
         if (!respuesta.token) throw new Error("No se pudo iniciar sesión");
-        await mostrarMenu();
+        formulario.reset();
+        estado.textContent = "";
+        mostrarMenu();
+        await actualizarResumen();
+        if (!opcionesMenu.hidden) botonPromo.focus();
       } catch {
         estado.textContent = "No se pudo iniciar sesión. Volvé a intentarlo.";
       } finally {
@@ -264,9 +258,11 @@
     function mostrarLogin() {
       contenidoMenu.classList.add("en-login");
       resumenMenu.hidden = true;
-      botonPromo.classList.add("hidden");
+      nombreUsuario.textContent = "";
+      nombreUsuario.hidden = true;
+      opcionesMenu.hidden = true;
       pieMenu.hidden = true;
-      seccionLogin.classList.remove("hidden");
+      seccionLogin.hidden = false;
     }
 
     cerrarSesion.addEventListener("click", async () => {
@@ -276,10 +272,20 @@
       if (!confirmada) estado.textContent = "Se cerró la sesión en este navegador, pero Google no confirmó la salida.";
     });
 
-    window.addEventListener("pageshow", async () => {
-      const respuesta = await promoApi.verificar().catch(() => null);
-      if (respuesta?.ok) mostrarMenu();
-      else if (respuesta?.error === "authentication_required") mostrarLogin();
+    function restaurarMenu() {
+      if (!promoApi.haySesion()) {
+        mostrarLogin();
+        return;
+      }
+
+      // Mostramos la navegación sin esperar al servidor; el resumen valida la sesión.
+      mostrarMenu();
+      actualizarResumen();
+    }
+
+    restaurarMenu();
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) restaurarMenu();
     });
 
   </script>

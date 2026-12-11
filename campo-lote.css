@@ -1,0 +1,5 @@
+.ayuda { display: block; margin-top: 6px; color: #bbb; font-size: 13px; }
+.campo-con-tilde { position: relative; }
+.campo-con-tilde input { padding-right: 36px; }
+.tilde { display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #ff6876; font-weight: bold; pointer-events: none; }
+.campo-con-tilde input:valid:not(:placeholder-shown) + .tilde { display: block; }

@@ -8,6 +8,7 @@
   <link rel="icon" href="logo_movil.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css">
   <link rel="stylesheet" href="loader.css">
+  <link rel="stylesheet" href="campo-lote.css">
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
@@ -24,7 +25,7 @@
       flex-direction: column;
     }
     .marca { display: block; width: 92px; margin: 8px auto 16px; }
-    .nombre-usuario { margin: 0 0 8px; text-align: center; font-size: 20px; }
+    .nombre-usuario { margin: 0 0 8px; color: #ff6876; text-align: center; font-size: 20px; }
     .contador-lotes { margin: 0 0 24px; text-align: center; color: #ddd; font-size: 14px; }
     .contador-lotes strong { color: #fff; }
     label { display: block; margin-bottom: 6px; }
@@ -47,11 +48,6 @@
     @media (min-width: 380px) {
       .fila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    .ayuda { display: block; margin-top: 6px; color: #bbb; font-size: 13px; }
-    .campo-con-tilde { position: relative; }
-    .campo-con-tilde input { padding-right: 36px; }
-    .tilde { display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #ff6876; font-weight: bold; pointer-events: none; }
-    .campo-con-tilde input:valid + .tilde { display: block; }
     .error-lote:not(:empty) { display: block; margin-top: 6px; color: #ff6876; font-size: 13px; }
     button { padding: 10px 8px; border: 1px solid #666; background: transparent; color: #fff; cursor: pointer; }
     #confirmar { border-color: transparent; background: #167344; }
@@ -149,6 +145,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
   <script src="promo-api.js"></script>
+  <script src="campo-lote.js"></script>
   <script>
     const formulario = document.getElementById("form-promo");
     const campos = document.getElementById("campos-promo");
@@ -270,18 +267,7 @@
 
     codigoPSR.addEventListener("change", actualizarSeleccion);
 
-    function limitarInsercion(campo, patron) {
-      campo.addEventListener("beforeinput", event => {
-        const texto = event.data ?? event.dataTransfer?.getData("text/plain");
-        if (!texto || !event.inputType.startsWith("insert")) return;
-
-        const inicio = campo.value.slice(0, campo.selectionStart);
-        const fin = campo.value.slice(campo.selectionEnd);
-        if (!patron.test(inicio + texto + fin)) event.preventDefault();
-      });
-    }
-
-    limitarInsercion(lote, /^(?:[a-z]{0,2}|[a-z]{3}[0-9]{0,4})$/i);
+    prepararCampoLote(lote);
     limitarInsercion(formulario.elements.linea, /^[0-9]{0,10}$/);
     function mostrarLoteDuplicado(duplicado) {
       const mensaje = duplicado ? "Lote ya cargado" : "";
@@ -294,12 +280,7 @@
     lote.addEventListener("input", async () => {
       const revision = ++revisionLote;
       mostrarLoteDuplicado(false);
-      const codigo = lote.value.toUpperCase();
-      if (codigo !== lote.value) {
-        const { selectionStart, selectionEnd } = lote;
-        lote.value = codigo;
-        lote.setSelectionRange(selectionStart, selectionEnd);
-      }
+      const codigo = lote.value;
       if (!lote.validity.valid || cargaPendiente?.lote === codigo) return;
 
       // La comprobación al guardar sigue siendo obligatoria aunque falle esta consulta.

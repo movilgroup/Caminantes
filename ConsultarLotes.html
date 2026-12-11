@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#111111">
+  <title>Consultar Lotes</title>
+  <link rel="icon" href="logo_movil.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css">
+  <link rel="stylesheet" href="secciones.css">
+  <link rel="stylesheet" href="loader.css">
+  <link rel="stylesheet" href="campo-lote.css">
+</head>
+<body>
+  <div id="loader" class="loader-pantalla" role="status" hidden>
+    <img class="loader-logo" src="logo-loader.png" alt="">
+    <span class="loader-texto">Buscando lotes…</span>
+  </div>
+  <main class="consulta-lotes">
+    <header class="identidad-seccion">
+      <img src="logo%20claro.png" class="logo-seccion" alt="Claro">
+      <p id="nombre-usuario" class="nombre-usuario" hidden></p>
+    </header>
+    <h1>Consultar Lotes</h1>
+    <form id="consulta" method="post" hidden>
+      <fieldset id="filtros" class="filtros-lotes">
+        <div>
+          <label for="buscar-lote">Lotes</label>
+          <div class="campo-con-tilde">
+            <input id="buscar-lote" name="lote" type="text" placeholder="ABC1234" pattern="[A-Za-z]{3}[0-9]{4}" maxlength="7" autocomplete="off" autocapitalize="characters">
+            <span class="tilde" aria-hidden="true">✓</span>
+          </div>
+        </div>
+        <div>
+          <label for="buscar-fecha">Fecha de registro</label>
+          <div class="filtro-fecha">
+            <input id="buscar-fecha" type="text" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off" aria-describedby="formato-fecha">
+            <div class="selector-calendario">
+              <span class="icono-calendario" aria-hidden="true"></span>
+              <input id="calendario-fecha" type="date" aria-label="Elegir fecha en el calendario">
+            </div>
+          </div>
+          <small id="formato-fecha" hidden>Formato: día, mes y año.</small>
+        </div>
+        <div class="buscador-psr">
+          <label for="buscar-psr">PSR</label>
+          <input id="buscar-psr" name="codigoPSR" type="text" list="opciones-psr" placeholder="Buscar por código o nombre de PSR…" autocomplete="off" maxlength="200">
+          <datalist id="opciones-psr"></datalist>
+        </div>
+        <button class="boton-buscar" type="submit">Buscar</button>
+        <button id="borrar-consulta" class="boton-borrar" type="button">Borrar</button>
+        <div id="estados-lotes" class="estados-lotes" role="group" aria-label="Estado de la promoción">
+          <label><input type="checkbox" name="exitosas"> Promoción Exitosa</label>
+          <label><input type="checkbox" name="enCarrera"> Sigue en Carrera</label>
+        </div>
+      </fieldset>
+    </form>
+    <p id="estado-consulta" role="status"></p>
+    <ul id="resultados" class="resultados-lotes" aria-label="Lotes encontrados"></ul>
+    <a class="volver" href="Promocion.html">Volver a Promoción</a>
+    <footer class="pie-derechos">© MovilGroup 2026. Todos los derechos reservados.</footer>
+  </main>
+
+  <template id="tarjeta-lote">
+    <li class="tarjeta-lote">
+      <header>
+        <h2>PSR</h2>
+        <span data-campo="lote"></span>
+      </header>
+      <p class="identificacion-psr" data-campo="psr"></p>
+      <dl>
+        <div><dt>Fecha de registro</dt><dd data-campo="fecha"></dd></div>
+        <div class="promo-cargada"><dt>Promo cargada</dt><dd data-campo="promo"></dd></div>
+      </dl>
+    </li>
+  </template>
+
+  <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+  <script src="promo-api.js"></script>
+  <script src="campo-lote.js"></script>
+  <script>
+    const consulta = document.getElementById("consulta");
+    const filtros = document.getElementById("filtros");
+    const loader = document.getElementById("loader");
+    const estado = document.getElementById("estado-consulta");
+    const resultados = document.getElementById("resultados");
+    const plantilla = document.getElementById("tarjeta-lote");
+    const fechaFiltro = document.getElementById("buscar-fecha");
+    const calendario = document.getElementById("calendario-fecha");
+    const nombreUsuario = document.getElementById("nombre-usuario");
+    const campoPSR = consulta.elements.codigoPSR;
+    const opcionesPSR = document.getElementById("opciones-psr");
+    const estadosLotes = document.getElementById("estados-lotes");
+    let ultimaBusqueda;
+    const selectorPSR = typeof TomSelect === "function" ? new TomSelect(campoPSR, {
+      maxItems: 1,
+      maxOptions: 500,
+      closeAfterSelect: true,
+      create: true,
+      createOnBlur: true,
+      createFilter: /^[0-9]{1,200}$/,
+      sortField: { field: "text", direction: "asc" },
+      plugins: { clear_button: { title: "Quitar PSR seleccionado" } },
+      render: { no_results: () => '<div class="no-results">No se encontraron códigos PSR</div>' }
+    }) : null;
+    if (selectorPSR) campoPSR.removeAttribute("list");
+    const erroresConsulta = {
+      invalid_record: "La versión publicada de Apps Script todavía no admite la consulta de lotes.",
+      invalid_filters: "Ingresá un lote válido, una fecha o un PSR.",
+      request_failed: "Apps Script no pudo leer los lotes de la planilla. Volvé a intentarlo."
+    };
+
+    prepararCampoLote(consulta.elements.lote);
+
+    function formatearFecha(fechaISO) {
+      return fechaISO?.split("-").reverse().join("/") ?? "";
+    }
+
+    fechaFiltro.addEventListener("input", () => {
+      const fecha = fechaFiltro.value.trim();
+      const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(fecha);
+      calendario.value = partes ? partes.slice(1).reverse().join("-") : "";
+      fechaFiltro.setCustomValidity(fecha && !calendario.value ? "Ingresá una fecha válida en formato dd/mm/aaaa." : "");
+    });
+
+    calendario.addEventListener("change", () => {
+      fechaFiltro.value = formatearFecha(calendario.value);
+      fechaFiltro.setCustomValidity("");
+    });
+
+    async function iniciarConsulta() {
+      if (!promoApi.haySesion()) {
+        window.location.replace("index.html");
+        return;
+      }
+      consulta.hidden = false;
+      const perfil = await promoApi.contexto().catch(() => null);
+      if (perfil?.error === "authentication_required") {
+        window.location.replace("index.html");
+        return;
+      }
+
+      nombreUsuario.textContent = perfil?.vendedor ?? "";
+      nombreUsuario.hidden = !nombreUsuario.textContent;
+      const opciones = new Map();
+      for (const psr of perfil?.psr ?? []) {
+        const codigo = String(psr.codigo ?? "").trim();
+        if (codigo) opciones.set(codigo, { value: codigo, text: [codigo, psr.nombre].filter(Boolean).join(" - ") });
+      }
+      if (selectorPSR) {
+        selectorPSR.clearOptions();
+        selectorPSR.addOptions([...opciones.values()]);
+      } else {
+        opcionesPSR.replaceChildren(...Array.from(opciones.values(), ({ value, text }) => new Option(text, value)));
+      }
+    }
+
+    function mostrarResultados() {
+      if (!ultimaBusqueda) return;
+      resultados.replaceChildren();
+      estado.textContent = "";
+      const { lotes, masResultados } = ultimaBusqueda;
+      if (!lotes.length) {
+        estado.textContent = "No se encontraron lotes con esos filtros.";
+        return;
+      }
+
+      const exitosas = consulta.elements.exitosas.checked;
+      const enCarrera = consulta.elements.enCarrera.checked;
+      const mostrarTodos = exitosas === enCarrera;
+      const lotesVisibles = mostrarTodos
+        ? lotes
+        : lotes.filter(registro => (registro.cumplioPromo === true) === exitosas);
+      if (!lotesVisibles.length) {
+        estado.textContent = masResultados
+          ? "No hay lotes con ese estado entre los primeros 50 resultados."
+          : "No hay lotes con ese estado.";
+        return;
+      }
+
+      for (const registro of lotesVisibles) {
+        const tarjeta = plantilla.content.firstElementChild.cloneNode(true);
+        tarjeta.classList.toggle("exitosa", registro.cumplioPromo === true);
+        const campos = {
+          lote: registro.lote,
+          psr: [registro.codigoPSR, registro.nombrePSR].filter(Boolean).join(" - "),
+          fecha: formatearFecha(registro.fecha),
+          promo: registro.promo
+        };
+        for (const [campo, valor] of Object.entries(campos)) {
+          tarjeta.querySelector(`[data-campo="${campo}"]`).textContent = valor || "—";
+        }
+        resultados.append(tarjeta);
+      }
+      if (masResultados) {
+        estado.textContent = mostrarTodos
+          ? "Se muestran los primeros 50 resultados. Afiná la búsqueda para ver menos."
+          : "El filtro se aplica a los primeros 50 resultados. Afiná la búsqueda para ver menos.";
+      }
+    }
+
+    estadosLotes.addEventListener("change", mostrarResultados);
+
+    document.getElementById("borrar-consulta").addEventListener("click", () => {
+      consulta.reset();
+      fechaFiltro.setCustomValidity("");
+      selectorPSR?.clear(true);
+      selectorPSR?.setTextboxValue("");
+      ultimaBusqueda = null;
+      resultados.replaceChildren();
+      estado.textContent = "";
+    });
+
+    consulta.addEventListener("submit", async event => {
+      event.preventDefault();
+      const lote = consulta.elements.lote.value;
+      const fecha = calendario.value;
+      const codigoPSR = campoPSR.value.trim();
+      ultimaBusqueda = null;
+      resultados.replaceChildren();
+      if (!lote && !fecha && !codigoPSR) {
+        estado.textContent = "Ingresá un código de lote o elegí una fecha o un PSR.";
+        return;
+      }
+
+      filtros.disabled = true;
+      selectorPSR?.lock();
+      estado.textContent = "";
+      loader.hidden = false;
+      const respuesta = await promoApi.buscarLotes(lote, fecha, codigoPSR).catch(() => null);
+      loader.hidden = true;
+      filtros.disabled = false;
+      selectorPSR?.unlock();
+      if (respuesta?.error === "authentication_required") {
+        window.location.replace("index.html");
+        return;
+      }
+      if (codigoPSR && (respuesta?.error === "invalid_filters" || (Array.isArray(respuesta?.lotes) && respuesta.filtroPSR !== codigoPSR))) {
+        estado.textContent = "La versión publicada de Apps Script todavía no admite buscar por PSR.";
+        return;
+      }
+      if (!Array.isArray(respuesta?.lotes)) {
+        estado.textContent = erroresConsulta[respuesta?.error] ?? "No se pudo conectar con la consulta de lotes. Volvé a intentarlo.";
+        return;
+      }
+
+      ultimaBusqueda = respuesta;
+      mostrarResultados();
+    });
+
+    iniciarConsulta();
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) iniciarConsulta();
+    });
+  </script>
+</body>
+</html>
