@@ -1,5 +1,5 @@
 const promoApi = (() => {
-  const destino = "https://script.google.com/macros/s/AKfycbwIKw_uNGbX8JS9S2Pb80gNKjH1qzOoWeQ5WiEwW0x2l1su4bk-ecXBty45-fWBl-Sn/exec";
+  const destino = "https://script.google.com/macros/s/AKfycbxs-F4_El2zNu6Cqwgb0mDKVJVRAYc766TGogqfiqnYJP4e_--HR10xM7AsDyXqVFXo/exec";
   const claveSesion = "caminantes.promo.sesion";
   const formatoCantidad = new Intl.NumberFormat("es-AR");
 
@@ -40,6 +40,7 @@ const promoApi = (() => {
     },
     consultarLote: lote => enviar("consultar_lote", { lote }),
     buscarLotes: (lote, fecha, codigoPSR) => enviar("buscar_lotes", { lote, fecha, codigoPSR }),
+    buscarLotesExitosos: () => enviar("buscar_lotes_exitosos"),
     guardar: carga => enviar("guardar", { carga }),
     async salir() {
       const token = sessionStorage.getItem(claveSesion);

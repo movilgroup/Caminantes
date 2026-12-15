@@ -159,9 +159,11 @@
       if (!ultimaBusqueda) return;
       resultados.replaceChildren();
       estado.textContent = "";
-      const { lotes, masResultados } = ultimaBusqueda;
+      const { lotes, masResultados, soloExitosas } = ultimaBusqueda;
       if (!lotes.length) {
-        estado.textContent = "No se encontraron lotes con esos filtros.";
+        estado.textContent = soloExitosas
+          ? "No se encontraron lotes con promoción exitosa."
+          : "No se encontraron lotes con esos filtros.";
         return;
       }
 
@@ -199,35 +201,60 @@
       }
     }
 
-    estadosLotes.addEventListener("change", mostrarResultados);
+    function limpiarResultados() {
+      ultimaBusqueda = null;
+      resultados.replaceChildren();
+      estado.textContent = "";
+    }
+
+    function sinFiltrosDeBusqueda() {
+      return !consulta.elements.lote.value.trim() && !fechaFiltro.value.trim() && !calendario.value && !campoPSR.value.trim();
+    }
+
+    function soloPromocionesExitosas() {
+      return consulta.elements.exitosas.checked && !consulta.elements.enCarrera.checked;
+    }
+
+    estadosLotes.addEventListener("change", () => {
+      const sinFiltros = sinFiltrosDeBusqueda();
+      if (sinFiltros && soloPromocionesExitosas()) {
+        consulta.requestSubmit();
+      } else if (ultimaBusqueda?.soloExitosas || (sinFiltros && !ultimaBusqueda)) {
+        limpiarResultados();
+      } else {
+        mostrarResultados();
+      }
+    });
 
     document.getElementById("borrar-consulta").addEventListener("click", () => {
       consulta.reset();
       fechaFiltro.setCustomValidity("");
       selectorPSR?.clear(true);
       selectorPSR?.setTextboxValue("");
-      ultimaBusqueda = null;
-      resultados.replaceChildren();
-      estado.textContent = "";
+      limpiarResultados();
     });
 
     consulta.addEventListener("submit", async event => {
       event.preventDefault();
-      const lote = consulta.elements.lote.value;
+      if (filtros.disabled) return;
+      const lote = consulta.elements.lote.value.trim();
       const fecha = calendario.value;
       const codigoPSR = campoPSR.value.trim();
-      ultimaBusqueda = null;
-      resultados.replaceChildren();
-      if (!lote && !fecha && !codigoPSR) {
-        estado.textContent = "Ingresá un código de lote o elegí una fecha o un PSR.";
+      const sinFiltros = sinFiltrosDeBusqueda();
+      const soloExitosas = sinFiltros && soloPromocionesExitosas();
+      limpiarResultados();
+      if (sinFiltros && !soloExitosas) {
+        estado.textContent = "Ingresá un lote, elegí una fecha o un PSR, o marcá solo Promoción Exitosa.";
         return;
       }
 
       filtros.disabled = true;
       selectorPSR?.lock();
-      estado.textContent = "";
       loader.hidden = false;
-      const respuesta = await promoApi.buscarLotes(lote, fecha, codigoPSR).catch(() => null);
+      const busqueda = soloExitosas
+        ? promoApi.buscarLotesExitosos()
+        : promoApi.buscarLotes(lote, fecha, codigoPSR);
+      const respuesta = await busqueda.catch(() => null);
       loader.hidden = true;
       filtros.disabled = false;
       selectorPSR?.unlock();
@@ -244,7 +271,7 @@
         return;
       }
 
-      ultimaBusqueda = respuesta;
+      ultimaBusqueda = { ...respuesta, soloExitosas };
       mostrarResultados();
     });
 

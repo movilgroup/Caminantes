@@ -35,6 +35,7 @@ function doPost(evento) {
       return responder({ cantidad: contarPromocionesExitosas(vendedor) });
     }
     if (accion === 'buscar_lotes') return responder(buscarLotes(vendedor, lote, fecha, codigoPSR));
+    if (accion === 'buscar_lotes_exitosos') return responder(buscarLotes(vendedor, '', '', '', true));
     if (accion === 'consultar_lote') {
       if (!loteValido(lote)) return responder({ error: 'invalid_lot' });
       const hoja = SpreadsheetApp.openById(PLANILLA_PROMOS).getSheetByName(PESTANA_PROMOS);
@@ -143,13 +144,13 @@ function fechaRegistroLote(valor) {
   return `${anio}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
 }
 
-function buscarLotes(vendedor, lote = '', fecha = '', codigoPSR = '') {
+function buscarLotes(vendedor, lote = '', fecha = '', codigoPSR = '', soloExitosas = false) {
   if (typeof lote !== 'string' || typeof fecha !== 'string' || typeof codigoPSR !== 'string') {
     return { error: 'invalid_filters' };
   }
   const codigo = lote.trim().toUpperCase();
   const filtroPSR = codigoPSR.trim();
-  if ((!codigo && !fecha && !filtroPSR) || (codigo && !loteValido(codigo)) || filtroPSR.length > 200) {
+  if ((!soloExitosas && !codigo && !fecha && !filtroPSR) || (codigo && !loteValido(codigo)) || filtroPSR.length > 200) {
     return { error: 'invalid_filters' };
   }
   if (fecha && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { error: 'invalid_filters' };
@@ -169,10 +170,11 @@ function buscarLotes(vendedor, lote = '', fecha = '', codigoPSR = '') {
     if (!loteEncontrado || (codigo && loteEncontrado !== codigo)) continue;
     const codigoEncontrado = String(psrRegistro ?? '').trim();
     if (filtroPSR && filtroPSR !== codigoEncontrado) continue;
+    const estadoPromo = normalizarNombre(registro[15]); // Resultado en la columna P.
+    if (soloExitosas && estadoPromo !== 'si') continue;
     const fechaEncontrada = fechaRegistroLote(fechaRegistro);
     if (fecha && fecha !== fechaEncontrada) continue;
-    if (lotes.length === limite) return { lotes, masResultados: true, filtroPSR };
-    const estadoPromo = normalizarNombre(registro[15]); // Resultado en la columna P.
+    if (!soloExitosas && lotes.length === limite) return { lotes, masResultados: true, filtroPSR };
     lotes.push({
       lote: loteEncontrado,
       codigoPSR: codigoEncontrado,
