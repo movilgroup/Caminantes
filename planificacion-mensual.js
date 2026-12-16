@@ -96,7 +96,7 @@ borrar.addEventListener("click", () => {
   limpiarFormulario();
   const primerCampo = agendar ? fechaVisible : zona;
   primerCampo.focus();
-  estadoGuardado.textContent = "Formulario borrado.";
+  estadoGuardado.textContent = "";
 });
 
 formulario.addEventListener("submit", async event => {
