@@ -4,6 +4,7 @@ const calendario = document.getElementById("calendario-agenda");
 const estado = document.getElementById("estado-agenda");
 const registros = document.getElementById("registros-agenda");
 const loader = document.getElementById("loader");
+const textoLoader = document.getElementById("estado-carga-agenda");
 const mostrarFecha = prepararFechaAgenda(fechaVisible, calendario, mostrarRegistros);
 const editor = document.getElementById("editor-agenda");
 const formulario = document.getElementById("formulario-estado-agenda");
@@ -64,6 +65,7 @@ for (const casilla of casillas) {
 }
 
 cerrarEditor.addEventListener("click", () => editor.close());
+loader.addEventListener("cancel", event => event.preventDefault());
 calendarioEditor.addEventListener("focus", validarFechaEditor);
 editor.addEventListener("cancel", event => {
   if (guardandoEstado) event.preventDefault();
@@ -95,9 +97,9 @@ formulario.addEventListener("submit", async event => {
 
   let fechaNueva;
   guardandoEstado = true;
-  formulario.inert = true;
-  cerrarEditor.disabled = true;
-  mostrarEstadoEditor("Guardando en Google Sheets…");
+  mostrarEstadoEditor("");
+  textoLoader.textContent = "Guardando en Google Sheets…";
+  loader.showModal();
   try {
     const respuesta = await promoApi.actualizarEstadoPlanificacion({ id: edicion.id, cumplio, observaciones, fechaAgenda });
     if (respuesta.error === "authentication_required") {
@@ -121,8 +123,7 @@ formulario.addEventListener("submit", async event => {
     return;
   } finally {
     guardandoEstado = false;
-    formulario.inert = false;
-    cerrarEditor.disabled = false;
+    loader.close();
   }
 
   editor.close();
@@ -258,10 +259,10 @@ if (new URLSearchParams(window.location.search).get("modo") === "consulta") {
   document.getElementById("titulo-agenda").textContent = "Consulta";
   document.getElementById("opciones-agenda").hidden = true;
   filtro.closest("main").classList.add("modo-consulta");
-  loader.hidden = false;
+  loader.showModal();
   iniciarAgenda().catch(() => {
     mostrarEstado("No se pudo cargar la agenda. Volvé a intentar.");
   }).finally(() => {
-    loader.hidden = true;
+    loader.close();
   });
 }

@@ -10,10 +10,10 @@
   <link rel="stylesheet" href="loader.css">
 </head>
 <body>
-  <div id="loader" class="loader-pantalla" role="status" hidden>
+  <dialog id="loader" class="loader-pantalla" aria-labelledby="estado-carga-agenda">
     <img class="loader-logo" src="logo-loader.png" alt="">
-    <span class="loader-texto">Cargando agenda…</span>
-  </div>
+    <span id="estado-carga-agenda" class="loader-texto" role="status">Cargando agenda…</span>
+  </dialog>
   <main class="consulta-agenda">
     <header class="identidad-seccion">
       <img src="logo%20claro.png" class="logo-seccion" alt="Claro">
