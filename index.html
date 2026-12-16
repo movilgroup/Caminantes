@@ -117,6 +117,35 @@
     }
     .pie-menu:not([hidden]) { padding-top: 24px; }
     .pie-derechos { padding-top: 24px; color: #bbb; font-size: 12px; line-height: 1.5; text-align: center; }
+
+    #gestiones-del-dia {
+      width: min(420px, calc(100% - 32px));
+      max-height: calc(100% - 32px);
+      padding: 18px;
+      border: 1px solid #666;
+      border-radius: 12px;
+      background: #191919;
+      color: #fff;
+    }
+
+    #gestiones-del-dia::backdrop { background: rgb(0 0 0 / 65%); }
+    #gestiones-del-dia h2 { margin: 0 0 4px; font-size: 22px; }
+    #fecha-gestiones-dia { color: #ff8888; font-size: 14px; }
+    #lista-gestiones-dia { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    #lista-gestiones-dia li { padding: 10px; border: 1px solid #555; border-radius: 8px; overflow-wrap: anywhere; }
+    #lista-gestiones-dia h3 { margin: 0; font-size: 14px; }
+    #lista-gestiones-dia p { margin: 4px 0 0; font-size: 13px; white-space: pre-wrap; }
+    .acciones-gestiones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+    .acciones-gestiones > form { display: grid; margin: 0; }
+    .acciones-gestiones .btn {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      margin: 0;
+      padding: 8px;
+      font-size: 14px;
+      line-height: 1.25;
+    }
   </style>
 </head>
 
@@ -153,7 +182,7 @@
       </div>
       <nav id="opciones-menu" class="opciones-menu" aria-label="Menú principal" hidden>
         <a id="btn-promo" class="btn btn-claro" href="Promocion.html">Promoción</a>
-        <a class="btn btn-claro" href="PlanificacionSemanal.html">Planificación Semanal</a>
+        <a class="btn btn-claro" href="PlanificacionSemanal.html">Planificación Mensual</a>
         <a class="btn btn-claro" href="Agenda.html">Agenda</a>
       </nav>
     </main>
@@ -166,7 +195,21 @@
     </footer>
   </div>
 
+  <dialog id="gestiones-del-dia" aria-labelledby="titulo-gestiones-dia">
+    <h2 id="titulo-gestiones-dia">Gestiones del día</h2>
+    <p id="fecha-gestiones-dia"></p>
+    <p id="estado-gestiones-dia" hidden></p>
+    <ul id="lista-gestiones-dia"></ul>
+    <div class="acciones-gestiones">
+      <a class="btn btn-claro" href="Agenda.html?modo=consulta">Ver agenda</a>
+      <form method="dialog">
+        <button class="btn btn-back" autofocus>Cerrar</button>
+      </form>
+    </div>
+  </dialog>
+
   <script src="promo-api.js"></script>
+  <script src="agenda-compartida.js"></script>
   <script>
     const contenidoMenu = document.querySelector(".contenido-menu");
     const opcionesMenu = document.getElementById("opciones-menu");
@@ -184,6 +227,55 @@
     const textoLoader = loader.querySelector(".loader-texto");
     const resumenMenu = document.getElementById("resumen-menu");
     const nombreUsuario = document.getElementById("nombre-usuario");
+    const gestionesDia = document.getElementById("gestiones-del-dia");
+    const listaGestiones = document.getElementById("lista-gestiones-dia");
+    const estadoGestiones = document.getElementById("estado-gestiones-dia");
+
+    async function mostrarGestionesDelDia() {
+      const hoy = fechaLocalDeHoy();
+      document.getElementById("fecha-gestiones-dia").textContent = formatearFechaAgenda(hoy);
+      listaGestiones.replaceChildren();
+      estadoGestiones.hidden = true;
+
+      try {
+        const respuesta = await promoApi.consultarAgenda(hoy);
+        if (respuesta.error === "authentication_required") {
+          mostrarLogin();
+          estado.textContent = "La sesión venció. Volvé a iniciar sesión.";
+          return;
+        }
+        if (!Array.isArray(respuesta.registros)) throw new Error("Agenda no disponible");
+        const actividades = respuesta.registros;
+        for (const actividad of actividades) {
+          const elemento = document.createElement("li");
+          const titulo = document.createElement("h3");
+          titulo.textContent = tituloActividad(actividad);
+          elemento.append(titulo);
+          const detalles = [
+            ["Zona", actividad.zona],
+            ["Ítem", actividad.items?.join(", ")],
+            ["Observación", actividad.observaciones]
+          ];
+          for (const [etiqueta, valor] of detalles) {
+            if (!valor && !actividad.psr) continue;
+            const texto = document.createElement("p");
+            texto.textContent = `${etiqueta}: ${valor || "—"}`;
+            elemento.append(texto);
+          }
+          listaGestiones.append(elemento);
+        }
+        if (!actividades.length) {
+          estadoGestiones.textContent = "No tenés gestiones para hoy.";
+          estadoGestiones.hidden = false;
+        }
+      } catch {
+        estadoGestiones.textContent = "No se pudieron consultar las gestiones de hoy.";
+        estadoGestiones.hidden = false;
+      }
+      gestionesDia.showModal();
+    }
+
+    gestionesDia.addEventListener("close", () => botonPromo.focus({ preventScroll: true }));
 
     function mostrarMenu() {
       contenidoMenu.classList.remove("en-login");
@@ -204,6 +296,7 @@
 
       nombreUsuario.textContent = perfil?.vendedor ?? "";
       nombreUsuario.hidden = !nombreUsuario.textContent;
+      return perfil;
     }
 
     usuario.addEventListener("input", event => {
@@ -246,7 +339,7 @@
         estado.textContent = "";
         mostrarMenu();
         await actualizarResumen();
-        if (!opcionesMenu.hidden) botonPromo.focus();
+        if (!opcionesMenu.hidden) await mostrarGestionesDelDia();
       } catch {
         estado.textContent = "No se pudo iniciar sesión. Volvé a intentarlo.";
       } finally {

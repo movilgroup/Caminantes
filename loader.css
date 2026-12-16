@@ -30,6 +30,19 @@
   white-space: nowrap;
 }
 
+#carga-exitosa {
+  width: min(320px, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 24px;
+  border: 0;
+  border-radius: 14px;
+  background: #167344;
+  color: #fff;
+  text-align: center;
+}
+#carga-exitosa::backdrop { background: rgb(0 0 0 / 65%); }
+#carga-exitosa h2 { margin: 0; font: bold 22px/normal Arial, sans-serif; }
+
 @keyframes loader-parpadeo {
   50% { opacity: .3; }
 }

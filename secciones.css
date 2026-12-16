@@ -20,7 +20,7 @@ main {
   flex-direction: column;
 }
 
-h1 { margin: 0 0 24px; font-size: 24px; }
+h1 { margin: 0 0 24px; font-size: 22px; }
 .pie-derechos { margin-top: auto; padding-top: 24px; color: #bbb; font-size: 12px; }
 
 .identidad-seccion { margin-bottom: 16px; }
@@ -197,3 +197,150 @@ a:hover { background: #64676d; }
 .tarjeta-lote dd { margin: 0; font-weight: 700; }
 .tarjeta-lote .promo-cargada { font-size: 13px; }
 .tarjeta-lote .promo-cargada dt { font-size: 12px; }
+
+#planificacion:not([hidden]) { display: grid; gap: 16px; text-align: left; }
+#planificacion label, #planificacion legend { font-weight: 700; }
+#planificacion :is(#campos-planificacion, #detalles-planificacion) > div > label { display: block; margin-bottom: 4px; }
+#planificacion :where(select, textarea, .fecha-agenda input[type="text"], .campos-tipo-agenda input),
+.consulta-agenda #fecha-agenda,
+#editor-agenda :is(textarea, #fecha-edicion-agenda) {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px;
+  border: 1px solid #666;
+  border-radius: 10px;
+  background: #212121;
+  color: inherit;
+  color-scheme: dark;
+  font: inherit;
+}
+#planificacion textarea { display: block; resize: vertical; }
+#planificacion select.seleccionado,
+#planificacion #fecha-nuevo-registro.seleccionado,
+#planificacion .ts-wrapper.seleccionado .ts-control,
+.consulta-agenda #fecha-agenda.seleccionado {
+  background: #a51d2d;
+  border-color: #e36470;
+  color: #fff;
+}
+#planificacion fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #666;
+  border-radius: 10px;
+}
+#planificacion :is(#campos-planificacion, #detalles-planificacion):not([hidden]) { display: grid; gap: 16px; padding: 0; border: 0; }
+#planificacion .campos-tipo-agenda:not([hidden]) { display: grid; gap: 12px; padding: 0; border: 0; }
+.campos-tipo-agenda label { display: block; margin-bottom: 4px; }
+.tipos-registro-agenda:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tipos-registro-agenda button[aria-pressed="true"] { background: #a51d2d; border-color: #e36470; }
+.opciones-planificacion {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 8px;
+  font-size: 14px;
+}
+.opciones-planificacion label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.opciones-planificacion input {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #e04855;
+}
+.fecha-agenda { min-width: 0; }
+.fecha-agenda > label {
+  display: block;
+  margin-bottom: 4px;
+  padding: 0;
+}
+.consulta-agenda #fecha-agenda {
+  display: block;
+  min-width: 0;
+  padding: 10px 32px 10px 8px;
+}
+#planificacion #campos-agendar { padding: 0; border: 0; }
+#error-fecha-agendada { margin: 6px 0 0; color: #ffabab; font-size: 13px; }
+#planificacion #fecha-nuevo-registro { padding-right: 32px; }
+.fecha-agenda .selector-calendario { width: 32px; }
+.fecha-agenda .selector-calendario input { width: 100%; min-width: 0; }
+#planificacion > p { margin: 0; }
+#estado-guardado:empty { display: none; }
+#planificacion button[hidden], .acciones-planificacion > button[hidden] { display: none; }
+.acciones-planificacion {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 20px;
+}
+.acciones-planificacion > :is(a, button) { margin: 0; min-height: 48px; }
+.acciones-planificacion > a:has(+ button[hidden]) { grid-column: 1 / -1; }
+.consulta-agenda .fecha-agenda { text-align: left; }
+.consulta-agenda .fecha-agenda > label { font-weight: 700; }
+.consulta-agenda .resultados-lotes:not(:empty) { margin-top: 16px; }
+.ficha-agenda {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #666;
+  border-radius: 12px;
+  background: #191919;
+  text-align: left;
+}
+.ficha-agenda h2 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.ficha-agenda h3 { margin: 0 0 8px; font-size: 14px; }
+.ficha-agenda .tarjeta-lote dl { margin: 0; }
+.ficha-agenda .tarjeta-lote dl > :last-child { grid-column: 1 / -1; }
+.ficha-agenda .tarjeta-lote dt { font-size: 11px; }
+.ficha-agenda .tarjeta-lote dd { font-size: 13px; white-space: pre-wrap; }
+.ficha-agenda .estado-si { color: #80e69a; }
+.ficha-agenda :is(.estado-no, .fecha-devolucion) { color: #ff6876; }
+.consulta-agenda > a { margin-top: 20px; }
+.consulta-agenda:not(.modo-consulta) > a { margin-top: 12px; }
+.actualizar-agenda, #cerrar-editor-agenda {
+  padding: 8px 12px;
+  border: 1px solid #73767b;
+  border-radius: 8px;
+  background: #303030;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.actualizar-agenda {
+  margin-top: 12px;
+  border-color: transparent;
+  background: #197143;
+  color: #fff;
+  font-size: 13px;
+}
+.actualizar-agenda:hover { background: #145a36; }
+#editor-agenda {
+  width: min(420px, calc(100% - 32px));
+  padding: 16px;
+  border: 1px solid #666;
+  border-radius: 12px;
+  background: #1a1a1a;
+  color: #fff;
+}
+#editor-agenda::backdrop { background: rgb(0 0 0 / 75%); }
+#editor-agenda header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#editor-agenda :is(h2, p) { margin: 0; }
+#editor-agenda h2 { font-size: 18px; }
+#editor-agenda form { display: grid; gap: 12px; margin-top: 12px; }
+#editor-agenda fieldset { margin: 0; justify-content: flex-start; border: 1px solid #666; border-radius: 10px; }
+#editor-agenda #campos-fecha-editor { padding: 0; border: 0; }
+.leyenda-fecha { padding: 0; margin-bottom: 4px; }
+#editor-agenda fieldset label { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+#editor-agenda label:has(input[value="Sí"]) { color: #80e69a; }
+#editor-agenda label:has(input[value="No"]) { color: #ff6876; }
+#editor-agenda textarea { display: block; resize: vertical; }
+#editor-agenda #fecha-edicion-agenda { padding-right: 32px; }
+#editor-agenda #fecha-edicion-agenda.seleccionado { background: #a51d2d; border-color: #e36470; }
+.acciones-editor-agenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

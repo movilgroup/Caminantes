@@ -4,21 +4,122 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#111111">
-  <title>Planificación Semanal</title>
+  <title>Planificación Mensual</title>
   <link rel="icon" href="logo_movil.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css">
   <link rel="stylesheet" href="secciones.css">
+  <link rel="stylesheet" href="loader.css">
 </head>
 <body>
+  <div id="loader" class="loader-pantalla" role="status">
+    <img class="loader-logo" src="logo-loader.png" alt="">
+    <span class="loader-texto">Cargando zonas y códigos PSR…</span>
+  </div>
   <main>
     <header class="identidad-seccion">
       <img src="logo%20claro.png" class="logo-seccion" alt="Claro">
       <p id="nombre-usuario" class="nombre-usuario" hidden></p>
     </header>
-    <h1>Planificación Semanal</h1>
-    <a href="index.html">Volver al menú</a>
+    <h1 id="titulo-planificacion">Planificación Mensual</h1>
+    <p id="estado-planificacion" role="status" hidden></p>
+    <form id="planificacion" hidden>
+      <fieldset id="campos-agendar" class="fecha-agenda" hidden disabled>
+        <label for="fecha-nuevo-registro">Fecha</label>
+        <div class="filtro-fecha">
+          <input id="fecha-nuevo-registro" type="text" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off" aria-describedby="error-fecha-agendada" required>
+          <div class="selector-calendario">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <path d="M16 3v4M8 3v4M3 10h18m-11 5h4"/>
+            </svg>
+            <input name="fechaAgendada" type="date" aria-label="Elegir fecha en el calendario">
+          </div>
+        </div>
+        <p id="error-fecha-agendada" role="status" hidden>No podés agendar para una fecha anterior a hoy.</p>
+      </fieldset>
+      <div id="tipos-registro-agenda" class="tipos-registro-agenda" role="group" aria-label="Tipo de registro" hidden>
+        <button class="boton-buscar" type="button" data-tipo="prospecto" aria-controls="campos-prospecto" aria-pressed="false">Prospecto</button>
+        <button class="boton-buscar" type="button" data-tipo="tarea" aria-controls="campos-tarea" aria-pressed="false">Tarea</button>
+      </div>
+      <fieldset id="campos-prospecto" class="campos-tipo-agenda" hidden disabled>
+        <div>
+          <label for="nombre-prospecto">Nombre y apellido</label>
+          <input id="nombre-prospecto" name="nombreProspecto" autocomplete="name" maxlength="200" required pattern=".*\S.*">
+        </div>
+        <div>
+          <label for="fantasia-prospecto">Nombre de fantasía</label>
+          <input id="fantasia-prospecto" name="fantasiaProspecto" autocomplete="organization" maxlength="200">
+        </div>
+        <div>
+          <label for="domicilio-prospecto">Domicilio</label>
+          <input id="domicilio-prospecto" name="domicilioProspecto" autocomplete="street-address" maxlength="200">
+        </div>
+        <div>
+          <label for="telefono-prospecto">Teléfono</label>
+          <input id="telefono-prospecto" name="telefonoProspecto" type="tel" autocomplete="tel" maxlength="200">
+        </div>
+        <div>
+          <label for="email-prospecto">Email</label>
+          <input id="email-prospecto" name="emailProspecto" type="email" autocomplete="email" maxlength="200">
+        </div>
+        <div>
+          <label for="observaciones-prospecto">Observaciones</label>
+          <textarea id="observaciones-prospecto" name="observacionesProspecto" rows="3" maxlength="500"></textarea>
+        </div>
+      </fieldset>
+      <fieldset id="campos-planificacion">
+        <div>
+          <label for="zona">Zona</label>
+          <select id="zona" name="zona" required>
+            <option value="">Todas las zonas</option>
+          </select>
+        </div>
+        <div class="buscador-psr">
+          <label for="codigo-psr">PSR</label>
+          <select id="codigo-psr" name="codigoPSR" required disabled>
+            <option value="">Seleccioná un código PSR</option>
+          </select>
+        </div>
+      </fieldset>
+      <fieldset id="campos-tarea" class="campos-tipo-agenda" hidden disabled>
+        <label for="item-tarea">Ítem a trabajar</label>
+        <select id="item-tarea" name="itemTarea" required>
+          <option value="">Seleccioná un ítem</option>
+        </select>
+      </fieldset>
+      <fieldset id="detalles-planificacion">
+        <fieldset>
+          <legend>Ítem a trabajar</legend>
+          <div class="estados-lotes opciones-planificacion">
+            <label><input type="checkbox" name="item" value="ICB"> ICB</label>
+            <label><input type="checkbox" name="item" value="VCF"> VCF</label>
+            <label><input type="checkbox" name="item" value="Compra"> Compra</label>
+            <label><input type="checkbox" name="item" value="Claro Pay"> Claro Pay</label>
+            <label><input type="checkbox" name="item" value="Referidos"> Referidos</label>
+            <label><input type="checkbox" name="item" value="Inactivo"> Inactivo</label>
+          </div>
+        </fieldset>
+        <div>
+          <label for="accion">Acción a realizar</label>
+          <textarea id="accion" name="accion" rows="3" maxlength="500"></textarea>
+        </div>
+      </fieldset>
+      <button class="boton-buscar" type="submit" disabled>Guardar planificación</button>
+      <p id="estado-guardado" role="status"></p>
+    </form>
+    <div class="acciones-planificacion">
+      <a id="menu-planificacion" href="index.html">Menu</a>
+      <button id="borrar-planificacion" class="boton-borrar" type="button" disabled>Borrar</button>
+    </div>
     <footer class="pie-derechos">© MovilGroup 2026. Todos los derechos reservados.</footer>
   </main>
+  <dialog id="carga-exitosa" aria-labelledby="titulo-carga-exitosa">
+    <h2 id="titulo-carga-exitosa">Carga exitosa</h2>
+  </dialog>
+  <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
   <script src="promo-api.js"></script>
-  <script type="module" src="identidad-seccion.js"></script>
+  <script src="selector-psr.js"></script>
+  <script src="agenda-compartida.js"></script>
+  <script src="planificacion-mensual.js"></script>
 </body>
 </html>

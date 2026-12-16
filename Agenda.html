@@ -7,18 +7,82 @@
   <title>Agenda</title>
   <link rel="icon" href="logo_movil.png">
   <link rel="stylesheet" href="secciones.css">
+  <link rel="stylesheet" href="loader.css">
 </head>
 <body>
-  <main>
+  <div id="loader" class="loader-pantalla" role="status" hidden>
+    <img class="loader-logo" src="logo-loader.png" alt="">
+    <span class="loader-texto">Cargando agenda…</span>
+  </div>
+  <main class="consulta-agenda">
     <header class="identidad-seccion">
       <img src="logo%20claro.png" class="logo-seccion" alt="Claro">
       <p id="nombre-usuario" class="nombre-usuario" hidden></p>
     </header>
-    <h1>Agenda</h1>
-    <a href="index.html">Volver al menú</a>
+    <h1 id="titulo-agenda">Agenda</h1>
+    <nav id="opciones-agenda" class="opciones-promocion" aria-label="Opciones de Agenda">
+      <a href="Agenda.html?modo=consulta">Consulta</a>
+      <a href="PlanificacionSemanal.html?modo=agendar">Agendar</a>
+    </nav>
+    <div id="filtro-agenda" class="fecha-agenda" hidden>
+      <label for="fecha-agenda">Fecha</label>
+      <div class="filtro-fecha">
+        <input id="fecha-agenda" type="text" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off">
+        <div class="selector-calendario">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="16" rx="2"/>
+            <path d="M16 3v4M8 3v4M3 10h18m-11 5h4"/>
+          </svg>
+          <input id="calendario-agenda" type="date" aria-label="Elegir fecha en el calendario">
+        </div>
+      </div>
+    </div>
+    <p id="estado-agenda" role="status" hidden></p>
+    <ul id="registros-agenda" class="resultados-lotes" aria-label="Registros de la fecha seleccionada"></ul>
+    <a href="index.html">Menu</a>
     <footer class="pie-derechos">© MovilGroup 2026. Todos los derechos reservados.</footer>
   </main>
+  <dialog id="editor-agenda" aria-labelledby="titulo-editor-agenda">
+    <header>
+      <h2 id="titulo-editor-agenda">Actualizar estado</h2>
+      <button id="cerrar-editor-agenda" type="button" aria-label="Cerrar">×</button>
+    </header>
+    <p id="psr-editor-agenda"></p>
+    <form id="formulario-estado-agenda">
+      <fieldset class="estados-lotes">
+        <legend>Cumplió</legend>
+        <label><input type="checkbox" name="cumplio" value="Sí"> Sí</label>
+        <label><input type="checkbox" name="cumplio" value="No"> No</label>
+      </fieldset>
+      <div>
+        <label for="observaciones-agenda">Observaciones</label>
+        <textarea id="observaciones-agenda" name="observaciones" rows="3" maxlength="500"></textarea>
+      </div>
+      <fieldset id="campos-fecha-editor" class="fecha-agenda" hidden disabled>
+        <legend class="leyenda-fecha">Agenda</legend>
+        <div class="filtro-fecha">
+          <input id="fecha-edicion-agenda" type="text" aria-label="Fecha de Agenda" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off" required>
+          <div class="selector-calendario">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <path d="M16 3v4M8 3v4M3 10h18m-11 5h4"/>
+            </svg>
+            <input id="calendario-edicion-agenda" type="date" aria-label="Elegir nueva fecha en el calendario">
+          </div>
+        </div>
+      </fieldset>
+      <div class="acciones-editor-agenda">
+        <button class="boton-buscar" type="submit">Confirmar</button>
+        <button class="boton-borrar" type="reset">Borrar</button>
+      </div>
+      <p id="estado-editor-agenda" role="status" hidden></p>
+    </form>
+  </dialog>
+  <dialog id="carga-exitosa" aria-labelledby="titulo-registro-exitoso">
+    <h2 id="titulo-registro-exitoso">Registro Exitoso</h2>
+  </dialog>
   <script src="promo-api.js"></script>
-  <script type="module" src="identidad-seccion.js"></script>
+  <script src="agenda-compartida.js"></script>
+  <script src="agenda.js"></script>
 </body>
 </html>

@@ -59,9 +59,6 @@
     #estado { min-height: 1.5em; margin: 16px 0 0; color: #eee; }
     .pie-derechos { padding-top: 24px; color: #bbb; font-size: 12px; line-height: 1.5; text-align: center; }
     .pie-derechos { margin-top: auto; }
-    #carga-exitosa { width: min(320px, calc(100% - 32px)); padding: 24px; border: 0; border-radius: 14px; background: #167344; color: #fff; text-align: center; }
-    #carga-exitosa::backdrop { background: rgb(0 0 0 / 65%); }
-    #carga-exitosa h2 { margin: 0; font-size: 22px; }
   </style>
 </head>
 <body>
@@ -133,7 +130,7 @@
           <button id="borrar" type="button">Borrar Formulario</button>
         </div>
       </fieldset>
-      <a class="boton-menu" href="index.html">Menú</a>
+      <a class="boton-menu" href="index.html">Menu</a>
     </form>
     <p id="estado" role="status"></p>
     <footer class="pie-derechos">© MovilGroup 2026. Todos los derechos reservados.</footer>
@@ -146,6 +143,7 @@
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
   <script src="promo-api.js"></script>
   <script src="campo-lote.js"></script>
+  <script src="selector-psr.js"></script>
   <script>
     const formulario = document.getElementById("form-promo");
     const campos = document.getElementById("campos-promo");
@@ -156,57 +154,18 @@
     const nombreUsuario = document.getElementById("nombre-usuario");
     const contadorLotes = document.getElementById("contador-lotes");
     const cantidadLotes = document.getElementById("cantidad-lotes");
-    const selectorPSR = typeof TomSelect === "function" ? new TomSelect(codigoPSR, {
-      create: false,
-      sortField: { field: "text", direction: "asc" },
-      placeholder: "Buscar por código o nombre de PSR...",
-      maxOptions: 500,
-      plugins: { clear_button: { title: "Quitar PSR seleccionado" } },
-      render: { no_results: () => '<div class="no-results">No se encontraron códigos PSR</div>' }
-    }) : null;
     const confirmar = document.getElementById("confirmar");
     const estado = document.getElementById("estado");
     const loader = document.getElementById("loader");
     const cargaExitosa = document.getElementById("carga-exitosa");
-    const codigosPorZona = new Map();
-    const opcionesPSR = new Map();
-    let zonaElegida = "";
     let cargaPendiente;
     let cierreAviso;
     let revisionLote = 0;
     let revisionContador = 0;
 
-    function actualizarCodigos() {
-      const opciones = [];
-      for (const [id, psr] of opcionesPSR) {
-        if (zonaElegida && psr.zona !== zonaElegida) continue;
-        opciones.push({ value: id, text: psr.etiqueta });
-      }
-
-      if (selectorPSR) {
-        selectorPSR.clear(true);
-        selectorPSR.clearOptions();
-        selectorPSR.setTextboxValue("");
-        selectorPSR.addOptions(opciones);
-        if (opciones.length) selectorPSR.enable();
-        else selectorPSR.disable();
-      } else {
-        codigoPSR.replaceChildren(
-          new Option("Seleccioná un código PSR", ""),
-          ...opciones.map(({ value, text }) => new Option(text, value))
-        );
-        codigoPSR.disabled = opciones.length === 0;
-      }
-      actualizarSeleccion();
-    }
-
-    function actualizarSeleccion() {
-      const seleccionado = opcionesPSR.get(codigoPSR.value);
-      zona.value = seleccionado?.zona ?? zonaElegida;
-      zona.classList.toggle("seleccionado", Boolean(zona.value));
-      (selectorPSR?.wrapper ?? codigoPSR).classList.toggle("seleccionado", Boolean(seleccionado));
+    const selectorPSR = prepararSelectorPSR(zona, codigoPSR, seleccionado => {
       confirmar.disabled = !seleccionado;
-    }
+    });
 
     async function actualizarContador() {
       const revision = ++revisionContador;
@@ -235,38 +194,13 @@
       formulario.hidden = false;
       estado.textContent = "Cargando zonas y códigos PSR…";
 
-      for (const { zona: nombreZona, codigo, nombre } of registrosPSR) {
-
-        if (!codigosPorZona.has(nombreZona)) codigosPorZona.set(nombreZona, new Map());
-        codigosPorZona.get(nombreZona).set(codigo, nombre);
-      }
-
-      const zonas = [...codigosPorZona.keys()].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
-      for (const nombreZona of zonas) {
-        zona.add(new Option(nombreZona, nombreZona));
-        for (const [codigo, nombre] of codigosPorZona.get(nombreZona)) {
-          opcionesPSR.set(String(opcionesPSR.size + 1), {
-            codigo,
-            zona: nombreZona,
-            etiqueta: nombre ? `${codigo} - ${nombre}` : codigo
-          });
-        }
-      }
       campos.disabled = false;
-      zona.disabled = zonas.length === 0;
-      actualizarCodigos();
-      estado.textContent = zonas.length ? "" : "No hay zonas con códigos PSR para este vendedor.";
+      const cantidadZonas = selectorPSR.cargar(registrosPSR);
+      estado.textContent = cantidadZonas ? "" : "No hay zonas con códigos PSR para este vendedor.";
       await actualizarContador();
     }
 
-    zona.addEventListener("change", () => {
-      zonaElegida = zona.value;
-      actualizarCodigos();
-      estado.textContent = "";
-    });
-
-    codigoPSR.addEventListener("change", actualizarSeleccion);
-
+    zona.addEventListener("change", () => { estado.textContent = ""; });
     prepararCampoLote(lote);
     limitarInsercion(formulario.elements.linea, /^[0-9]{0,10}$/);
     function mostrarLoteDuplicado(duplicado) {
@@ -293,8 +227,7 @@
       revisionLote++;
       mostrarLoteDuplicado(false);
       formulario.reset();
-      zonaElegida = "";
-      actualizarCodigos();
+      selectorPSR.restablecer();
     }
 
     document.getElementById("borrar").addEventListener("click", () => {
@@ -310,7 +243,7 @@
     formulario.addEventListener("submit", async event => {
       event.preventDefault();
       if (campos.disabled) return;
-      const seleccionado = opcionesPSR.get(codigoPSR.value);
+      const seleccionado = selectorPSR.seleccionado();
       if (!seleccionado || seleccionado.zona !== zona.value) return;
 
       const registro = Object.fromEntries(new FormData(formulario));
@@ -332,7 +265,7 @@
         const { id, fecha } = cargaPendiente;
         revisionLote++;
         campos.disabled = true;
-        selectorPSR?.lock();
+        selectorPSR.bloquear();
         estado.textContent = "Guardando en Google Sheets…";
         loader.querySelector(".loader-texto").textContent = estado.textContent;
         loader.hidden = false;
@@ -358,7 +291,7 @@
       } finally {
         loader.hidden = true;
         campos.disabled = false;
-        selectorPSR?.unlock();
+        selectorPSR.desbloquear();
       }
       borrarFormulario();
       estado.textContent = "";
