@@ -1,5 +1,5 @@
 const promoApi = (() => {
-  const destino = "https://script.google.com/macros/s/AKfycbxodFyf14LCvAwjxIS3T6xu0Ltnh8jJg8Y7oUsS5Urg2ArEgW65b10XAsJhMeP6wzLr/exec";
+  const destino = "https://script.google.com/macros/s/AKfycbzUX9z4b3uF-0AsEbcs11rojXNZjbYRJWte2UPdFnDFHNa57cnzgOt79_ZElxs7iAVZ/exec";
   const claveSesion = "caminantes.promo.sesion";
   const formatoCantidad = new Intl.NumberFormat("es-AR");
 
