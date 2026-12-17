@@ -36,9 +36,13 @@
           <input id="calendario-agenda" type="date" aria-label="Elegir fecha en el calendario">
         </div>
       </div>
+      <div class="estados-lotes filtros-estado-agenda" role="group" aria-label="Filtros de consulta">
+        <label><input id="agenda-vencidas" type="checkbox"> Vencidas</label>
+        <label><input id="agenda-del-dia" type="checkbox"> Del día</label>
+      </div>
     </div>
     <p id="estado-agenda" role="status" hidden></p>
-    <ul id="registros-agenda" class="resultados-lotes" aria-label="Registros de la fecha seleccionada"></ul>
+    <ul id="registros-agenda" class="resultados-lotes" aria-label="Resultados de la consulta"></ul>
     <a href="index.html">Menu</a>
     <footer class="pie-derechos">© MovilGroup 2026. Todos los derechos reservados.</footer>
   </main>

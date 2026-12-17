@@ -70,6 +70,11 @@ if (agendar) {
     });
   }
   guardar.textContent = "Confirmar registro";
+  const telefono = formulario.elements.telefonoProspecto;
+  telefono.addEventListener("input", () => {
+    const soloDigitos = telefono.value.replace(/[^0-9]/g, "");
+    if (telefono.value !== soloDigitos) telefono.value = soloDigitos;
+  });
   fechaAgendada.addEventListener("focus", actualizarTipoRegistro);
   loader.querySelector(".loader-texto").textContent = "Cargando agenda…";
   actualizarTipoRegistro();
@@ -77,7 +82,8 @@ if (agendar) {
 
 cargaExitosa.addEventListener("close", () => {
   clearTimeout(cierreAviso);
-  zona.focus({ preventScroll: true });
+  const primerCampo = agendar ? fechaVisible : zona;
+  primerCampo.focus({ preventScroll: true });
 });
 
 function limpiarFormulario() {
@@ -170,7 +176,7 @@ formulario.addEventListener("submit", async event => {
 
   limpiarFormulario();
   window.scrollTo({ top: 0, behavior: "instant" });
-  if (agendar) {
+  if (agendar && !esProspecto) {
     estadoGuardado.textContent = "Registro agendado.";
     fechaVisible.focus({ preventScroll: true });
   } else {

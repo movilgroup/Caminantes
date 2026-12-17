@@ -1,11 +1,25 @@
 const filtro = document.getElementById("filtro-agenda");
 const fechaVisible = document.getElementById("fecha-agenda");
 const calendario = document.getElementById("calendario-agenda");
+const filtroVencidas = document.getElementById("agenda-vencidas");
+const filtroDelDia = document.getElementById("agenda-del-dia");
 const estado = document.getElementById("estado-agenda");
 const registros = document.getElementById("registros-agenda");
 const loader = document.getElementById("loader");
 const textoLoader = document.getElementById("estado-carga-agenda");
-const mostrarFecha = prepararFechaAgenda(fechaVisible, calendario, mostrarRegistros);
+const mostrarFecha = prepararFechaAgenda(fechaVisible, calendario, () => {
+  filtroDelDia.checked = false;
+  filtroVencidas.checked = false;
+  mostrarRegistros();
+});
+filtroVencidas.addEventListener("change", () => {
+  if (filtroVencidas.checked) filtroDelDia.checked = false;
+  mostrarRegistros();
+});
+filtroDelDia.addEventListener("change", () => {
+  if (filtroDelDia.checked) filtroVencidas.checked = false;
+  mostrarRegistros();
+});
 const editor = document.getElementById("editor-agenda");
 const formulario = document.getElementById("formulario-estado-agenda");
 const camposFechaEditor = document.getElementById("campos-fecha-editor");
@@ -127,21 +141,34 @@ formulario.addEventListener("submit", async event => {
   }
 
   editor.close();
-  calendario.value = fechaNueva;
-  mostrarFecha();
-  mostrarRegistros();
+  if (!filtroDelDia.checked && !filtroVencidas.checked) {
+    calendario.value = fechaNueva;
+    mostrarFecha();
+  }
+  await mostrarRegistros();
   registroExitoso.showModal();
   cierreAviso = setTimeout(() => registroExitoso.close(), 5000);
 });
 
 function crearDatosAgenda(campos) {
   const datos = document.createElement("dl");
-  for (const [etiqueta, valor, estilo] of campos) {
+  for (const [etiqueta, valor, estilo, tipoCampo] of campos) {
     const campo = document.createElement("div");
     const nombre = document.createElement("dt");
     nombre.textContent = etiqueta;
     const contenido = document.createElement("dd");
-    contenido.textContent = valor || "—";
+    if (tipoCampo) {
+      const entrada = document.createElement("input");
+      entrada.type = tipoCampo;
+      entrada.value = valor ?? "";
+      entrada.placeholder = "—";
+      entrada.readOnly = true;
+      entrada.setAttribute("aria-label", etiqueta);
+      entrada.className = "contacto-prospecto";
+      contenido.append(entrada);
+    } else {
+      contenido.textContent = valor || "—";
+    }
     if (estilo) contenido.className = estilo;
     campo.append(nombre, contenido);
     datos.append(campo);
@@ -152,7 +179,12 @@ function crearDatosAgenda(campos) {
 function detallesActividad(actividad) {
   if (actividad.prospecto) {
     const { fantasia, domicilio, telefono, email } = actividad.prospecto;
-    return [["Nombre de fantasía", fantasia], ["Domicilio", domicilio], ["Teléfono", telefono], ["Email", email]];
+    return [
+      ["Nombre de fantasía", fantasia],
+      ["Domicilio", domicilio],
+      ["Teléfono", telefono, "", "tel"],
+      ["Email", email, "", "email"]
+    ];
   }
   if (actividad.tipo === "tarea") {
     const item = ["Ítem a trabajar", actividad.items.join(", ")];
@@ -208,16 +240,25 @@ function mostrarEstado(mensaje) {
 }
 
 async function mostrarRegistros() {
+  if (guardandoEstado) return;
   const revision = ++revisionConsulta;
   registros.replaceChildren();
   mostrarEstado("");
-  if (!calendario.value) {
+  const vencidas = filtroVencidas.checked;
+  if (filtroDelDia.checked) {
+    calendario.value = fechaLocalDeHoy();
+    mostrarFecha();
+  }
+  const fecha = vencidas ? "" : calendario.value;
+  if (!fecha && !vencidas) {
+    if (loader.open) loader.close();
     if (fechaVisible.validity.customError) mostrarEstado(fechaVisible.validationMessage);
     return;
   }
-  mostrarEstado("Cargando registros…");
+  textoLoader.textContent = "Cargando registros…";
+  if (!loader.open) loader.showModal();
   try {
-    const respuesta = await promoApi.consultarAgenda(calendario.value);
+    const respuesta = await promoApi.consultarAgenda(fecha, vencidas);
     if (revision !== revisionConsulta) return;
     if (respuesta.error === "authentication_required") {
       window.location.replace("index.html");
@@ -229,12 +270,15 @@ async function mostrarRegistros() {
     mostrarEstado(fichas.length ? "" : "Sin registros.");
   } catch {
     if (revision === revisionConsulta) mostrarEstado("No se pudieron consultar los registros en Google Sheets.");
+  } finally {
+    if (revision === revisionConsulta) loader.close();
   }
 }
 
 async function iniciarAgenda() {
   const perfil = await promoApi.contexto();
   if (perfil.error === "authentication_required") {
+    loader.close();
     window.location.replace("index.html");
     return;
   }
@@ -262,7 +306,6 @@ if (new URLSearchParams(window.location.search).get("modo") === "consulta") {
   loader.showModal();
   iniciarAgenda().catch(() => {
     mostrarEstado("No se pudo cargar la agenda. Volvé a intentar.");
-  }).finally(() => {
     loader.close();
   });
 }

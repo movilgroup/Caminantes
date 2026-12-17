@@ -8,6 +8,10 @@ const COLUMNAS_PLANIFICACION = [
 ];
 const COLUMNAS_ESTADO_PLANIFICACION = ['Cumplió', 'Observaciones', 'Agenda', 'Fecha de modificación'];
 const COLUMNAS_PROSPECTO = ['Tipo de registro', 'Nombre y apellido', 'Nombre de fantasía', 'Domicilio', 'Teléfono', 'Email'];
+const ENCABEZADO_MODIFICADO_POR = 'Modificado por';
+const COLUMNA_MODIFICADO_POR = COLUMNAS_PLANIFICACION.length + COLUMNAS_ESTADO_PLANIFICACION.length + COLUMNAS_PROSPECTO.length + 1;
+const COLUMNA_CLAVE_CARGA = COLUMNA_MODIFICADO_POR + 1;
+const CONTADOR_CARGAS_PLANIFICACION = 'ultimo_id_carga_planificacion';
 const ITEMS_PLANIFICACION = ['ICB', 'VCF', 'Compra', 'Claro Pay', 'Referidos', 'Inactivo'];
 const ZONA_HORARIA_PROMOS = 'America/Argentina/Buenos_Aires';
 const OPCIONES_PROMO = ['$5.000', 'Carga $5.000 y llevate $9.000'];
@@ -22,7 +26,7 @@ function doPost(evento) {
   try {
     const cuerpo = evento?.postData?.contents;
     if (!cuerpo || cuerpo.length > 4096) return responder({ error: 'invalid_request' });
-    const { accion, usuario, clave, token, carga, lote, fecha, codigoPSR } = JSON.parse(cuerpo);
+    const { accion, usuario, clave, token, carga, lote, fecha, codigoPSR, vencidas = false } = JSON.parse(cuerpo);
     const propiedades = PropertiesService.getScriptProperties();
     if (accion === 'login') return responder(iniciarSesion(propiedades, usuario, clave));
 
@@ -62,8 +66,10 @@ function doPost(evento) {
       return responder(guardarPlanificacion({ ...carga, items: [], accion: '' }, sesion, {}));
     }
     if (accion === 'consultar_agenda') {
-      if (!fechaPlanificacionValida(fecha)) return responder({ error: 'invalid_record' });
-      return responder(consultarAgenda(fecha, vendedor));
+      if (typeof vencidas !== 'boolean' || (!(vencidas && fecha === '') && !fechaPlanificacionValida(fecha))) {
+        return responder({ error: 'invalid_record' });
+      }
+      return responder(consultarAgenda(fecha, vendedor, vencidas));
     }
     if (accion === 'actualizar_estado_planificacion') {
       if (!estadoPlanificacionValido(carga)) return responder({ error: 'invalid_record' });
@@ -81,12 +87,20 @@ function doPost(evento) {
   }
 }
 
-function idPlanificacionValido(id) {
+function claveCargaValida(id) {
   return typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
 }
 
+function idNumericoPlanificacion(id) {
+  return Number.isSafeInteger(id) && id > 0;
+}
+
+function idPlanificacionValido(id) {
+  return idNumericoPlanificacion(id) || claveCargaValida(id);
+}
+
 function planificacionValida(carga) {
-  return carga && idPlanificacionValido(carga.id)
+  return carga && claveCargaValida(carga.id)
     && [carga.zona, carga.codigoPSR].every(valor => typeof valor === 'string' && valor.trim() && valor.length <= 200)
     && Array.isArray(carga.items) && carga.items.length <= ITEMS_PLANIFICACION.length
     && new Set(carga.items).size === carga.items.length && carga.items.every(item => ITEMS_PLANIFICACION.includes(item))
@@ -102,10 +116,11 @@ function fechaPlanificacionValida(valor) {
 
 function prospectoValido(carga) {
   const prospecto = carga?.prospecto;
-  return prospecto && idPlanificacionValido(carga.id) && fechaPlanificacionValida(carga.fechaAgenda)
+  return prospecto && claveCargaValida(carga.id) && fechaPlanificacionValida(carga.fechaAgenda)
     && ['nombre', 'fantasia', 'domicilio', 'telefono', 'email'].every(campo =>
       typeof prospecto[campo] === 'string' && prospecto[campo].length <= 200)
     && Boolean(prospecto.nombre.trim())
+    && /^[0-9]*$/.test(prospecto.telefono)
     && typeof carga.observaciones === 'string' && carga.observaciones.length <= MAX_OBSERVACIONES;
 }
 
@@ -117,7 +132,7 @@ function estadoPlanificacionValido(carga) {
 }
 
 function prepararEncabezadosPlanificacion(hoja, ultimaFila) {
-  const adicionales = [...COLUMNAS_ESTADO_PLANIFICACION, ...COLUMNAS_PROSPECTO];
+  const adicionales = [...COLUMNAS_ESTADO_PLANIFICACION, ...COLUMNAS_PROSPECTO, ENCABEZADO_MODIFICADO_POR, 'Clave de solicitud'];
   const columnas = [...COLUMNAS_PLANIFICACION, ...adicionales];
   if (hoja.getMaxColumns() < columnas.length) {
     hoja.insertColumnsAfter(hoja.getMaxColumns(), columnas.length - hoja.getMaxColumns());
@@ -144,7 +159,7 @@ function textoSeguroPlanificacion(valor = '') {
   return /^[=+\-@']/.test(valor) ? "'" + valor : valor;
 }
 
-function consultarAgenda(fecha, vendedor) {
+function consultarAgenda(fecha, vendedor, vencidas = false) {
   const hoja = SpreadsheetApp.openById(PLANILLA_PLANIFICACION).getSheetByName(PESTANA_PLANIFICACION);
   if (!hoja) return { error: 'invalid_sheet' };
   const ultimaFila = hoja.getLastRow();
@@ -157,10 +172,11 @@ function consultarAgenda(fecha, vendedor) {
   for (const [carga, , titular, , zona, codigo, nombrePSR, items, accion, id, cumplio = '', observaciones = '',
     agenda = '', , tipo = '', nombre = '', fantasia = '', domicilio = '', telefono = '', email = ''] of filas) {
     if (normalizarNombre(titular) !== porVendedor || !idPlanificacionValido(id)) continue;
+    if (vencidas && cumplio !== 'No') continue;
     const fechaRegistro = fechaRegistroLote(agenda) || fechaRegistroLote(carga);
-    if (fechaRegistro !== fecha) continue;
+    if (!fechaRegistro || (fecha && fechaRegistro !== fecha)) continue;
     const registro = {
-      id, fecha, zona, psr: nombrePSR ? codigo + ' - ' + nombrePSR : String(codigo),
+      id, fecha: fechaRegistro, zona, psr: nombrePSR ? codigo + ' - ' + nombrePSR : String(codigo),
       items: items ? String(items).split(',').map(item => item.trim()) : [],
       accion, cumplio, observaciones, tipo
     };
@@ -170,9 +186,9 @@ function consultarAgenda(fecha, vendedor) {
   return { registros };
 }
 
-function buscarFilaPlanificacion(hoja, ultimaFila, id) {
-  return ultimaFila > 1 && hoja.getRange(2, COLUMNAS_PLANIFICACION.length, ultimaFila - 1, 1)
-    .createTextFinder(id).matchEntireCell(true).findNext();
+function buscarFilaPorClave(hoja, ultimaFila, columna, clave) {
+  return ultimaFila > 1 && hoja.getRange(2, columna, ultimaFila - 1, 1)
+    .createTextFinder(clave).matchEntireCell(true).findNext();
 }
 
 function guardarPlanificacion(carga, perfil, psr) {
@@ -184,7 +200,8 @@ function guardarPlanificacion(carga, perfil, psr) {
     const ancho = COLUMNAS_PLANIFICACION.length;
     const ultimaFila = hoja.getLastRow();
     if (!prepararEncabezadosPlanificacion(hoja, ultimaFila)) return { error: 'invalid_headers' };
-    const repetida = buscarFilaPlanificacion(hoja, ultimaFila, carga.id);
+    const repetida = buscarFilaPorClave(hoja, ultimaFila, COLUMNA_CLAVE_CARGA, carga.id)
+      || buscarFilaPorClave(hoja, ultimaFila, ancho, carga.id);
     if (repetida) {
       const [[fecha, , vendedor]] = hoja.getRange(repetida.getRow(), 1, 1, 3).getValues();
       if (normalizarNombre(vendedor) !== normalizarNombre(perfil.vendedor)) return { error: 'invalid_record' };
@@ -195,14 +212,26 @@ function guardarPlanificacion(carga, perfil, psr) {
     const ahora = new Date();
     const diaCarga = fechaRegistroLote(ahora);
     if (carga.fechaAgenda && carga.fechaAgenda < diaCarga) return { error: 'past_date' };
+    const propiedades = PropertiesService.getScriptProperties();
+    const contador = Number(propiedades.getProperty(CONTADOR_CARGAS_PLANIFICACION));
+    let ultimoId = idNumericoPlanificacion(contador) ? contador : 0;
+    if (ultimaFila > 1) {
+      for (const [id] of hoja.getRange(2, ancho, ultimaFila - 1, 1).getValues()) {
+        if (idNumericoPlanificacion(id) && id > ultimoId) ultimoId = id;
+      }
+    }
+    const idCarga = ultimoId + 1;
+    if (!idNumericoPlanificacion(idCarga)) return { error: 'request_failed' };
+
     const nroFila = Math.max(ultimaFila, 1) + 1;
     if (nroFila > hoja.getMaxRows()) hoja.insertRowsAfter(hoja.getMaxRows(), 1);
     // Solo la fórmula de Mes se interpreta como fórmula; el resto son datos.
     const textos = [perfil.vendedor, perfil.supervisor, psr.zona, psr.codigo, psr.nombre,
-      carga.items.join(', '), carga.accion.trim(), carga.id].map(textoSeguroPlanificacion);
+      carga.items.join(', '), carga.accion.trim()].map(textoSeguroPlanificacion);
     hoja.getRange(nroFila, 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
     hoja.getRange(nroFila, 6).setNumberFormat('@');
-    const fila = [ahora, '=TEXT(A' + nroFila + ',"mmmm")', ...textos];
+    hoja.getRange(nroFila, ancho).setNumberFormat('0');
+    const fila = [ahora, '=TEXT(A' + nroFila + ',"mmmm")', ...textos, idCarga];
     if (carga.fechaAgenda) {
       const fecha = Utilities.parseDate(carga.fechaAgenda, ZONA_HORARIA_PROMOS, 'yyyy-MM-dd');
       hoja.getRange(nroFila, ancho + 3).setNumberFormat('dd/MM/yyyy');
@@ -214,8 +243,11 @@ function guardarPlanificacion(carga, perfil, psr) {
           .map(textoSeguroPlanificacion));
       }
     }
+    // La clave de solicitud evita duplicados si se reintenta el mismo guardado.
+    fila.push(...Array(COLUMNA_CLAVE_CARGA - 1 - fila.length).fill(''), carga.id);
     hoja.getRange(nroFila, 1, 1, fila.length).setValues([fila]);
     SpreadsheetApp.flush();
+    propiedades.setProperty(CONTADOR_CARGAS_PLANIFICACION, String(idCarga));
     return { id: carga.id, fecha: carga.fechaAgenda || diaCarga };
   } finally {
     bloqueo.releaseLock();
@@ -229,9 +261,11 @@ function actualizarEstadoPlanificacion(carga, perfil) {
     const hoja = SpreadsheetApp.openById(PLANILLA_PLANIFICACION).getSheetByName(PESTANA_PLANIFICACION);
     if (!hoja) return { error: 'invalid_sheet' };
     const ultimaFila = hoja.getLastRow();
-    const resultado = buscarFilaPlanificacion(hoja, ultimaFila, carga.id);
-    if (!resultado) return { error: 'record_not_found' };
-    const nroFila = resultado.getRow();
+    if (ultimaFila < 2) return { error: 'record_not_found' };
+    const ids = hoja.getRange(2, COLUMNAS_PLANIFICACION.length, ultimaFila - 1, 1).getValues();
+    const indice = ids.findIndex(([id]) => id === carga.id);
+    if (indice < 0) return { error: 'record_not_found' };
+    const nroFila = indice + 2;
     const [[fechaCarga, , vendedor]] = hoja.getRange(nroFila, 1, 1, 3).getValues();
     if (normalizarNombre(vendedor) !== normalizarNombre(perfil.vendedor)) return { error: 'record_not_found' };
     if (!prepararEncabezadosPlanificacion(hoja, ultimaFila)) return { error: 'invalid_headers' };
@@ -239,10 +273,12 @@ function actualizarEstadoPlanificacion(carga, perfil) {
     const inicio = COLUMNAS_PLANIFICACION.length + 1;
     const rango = hoja.getRange(nroFila, inicio, 1, COLUMNAS_ESTADO_PLANIFICACION.length);
     const [[cumplio, observaciones, agenda, modificada]] = rango.getValues();
+    const responsable = hoja.getRange(nroFila, COLUMNA_MODIFICADO_POR);
     const texto = carga.observaciones.trim();
     const fecha = carga.fechaAgenda || fechaRegistroLote(agenda) || fechaRegistroLote(fechaCarga);
     if (modificada instanceof Date && cumplio === carga.cumplio
-      && observaciones === texto && (!carga.fechaAgenda || fechaRegistroLote(agenda) === carga.fechaAgenda)) {
+      && observaciones === texto && (!carga.fechaAgenda || fechaRegistroLote(agenda) === carga.fechaAgenda)
+      && responsable.getValue() === perfil.vendedor) {
       return { id: carga.id, fecha, fechaModificacion: modificada.toISOString() };
     }
 
@@ -252,6 +288,7 @@ function actualizarEstadoPlanificacion(carga, perfil) {
     hoja.getRange(nroFila, inicio + 2).setNumberFormat('dd/MM/yyyy');
     hoja.getRange(nroFila, inicio + 3).setNumberFormat('dd/MM/yyyy HH:mm:ss');
     rango.setValues([[carga.cumplio, textoSeguroPlanificacion(texto), fechaAgendada, ahora]]);
+    responsable.setValue(textoSeguroPlanificacion(perfil.vendedor));
     SpreadsheetApp.flush();
     return { id: carga.id, fecha, fechaModificacion: ahora.toISOString() };
   } finally {

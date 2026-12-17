@@ -1,5 +1,5 @@
 const promoApi = (() => {
-  const destino = "https://script.google.com/macros/s/AKfycbzUX9z4b3uF-0AsEbcs11rojXNZjbYRJWte2UPdFnDFHNa57cnzgOt79_ZElxs7iAVZ/exec";
+  const destino = "https://script.google.com/macros/s/AKfycby-q9sFLU5MgM8eR5iqDVjo9Y87O8yIZE-3NLueFe99BIwPZ_EvkC-KEO_PfQBqKM8E/exec";
   const claveSesion = "caminantes.promo.sesion";
   const formatoCantidad = new Intl.NumberFormat("es-AR");
 
@@ -44,7 +44,7 @@ const promoApi = (() => {
     guardar: carga => enviar("guardar", { carga }),
     guardarPlanificacion: carga => enviar("guardar_planificacion", { carga }),
     guardarProspecto: carga => enviar("guardar_prospecto", { carga }),
-    consultarAgenda: fecha => enviar("consultar_agenda", { fecha }),
+    consultarAgenda: (fecha, vencidas = false) => enviar("consultar_agenda", { fecha, vencidas }),
     actualizarEstadoPlanificacion: carga => enviar("actualizar_estado_planificacion", { carga }),
     async salir() {
       const token = sessionStorage.getItem(claveSesion);
