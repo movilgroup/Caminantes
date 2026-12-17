@@ -176,14 +176,8 @@ formulario.addEventListener("submit", async event => {
 
   limpiarFormulario();
   window.scrollTo({ top: 0, behavior: "instant" });
-  if (agendar && !esProspecto) {
-    estadoGuardado.textContent = "Registro agendado.";
-    fechaVisible.focus({ preventScroll: true });
-  } else {
-    estadoGuardado.textContent = "";
-    cargaExitosa.showModal();
-    cierreAviso = setTimeout(() => cargaExitosa.close(), 5000);
-  }
+  cargaExitosa.showModal();
+  cierreAviso = setTimeout(() => cargaExitosa.close(), 5000);
 });
 
 async function iniciarPlanificacion() {
