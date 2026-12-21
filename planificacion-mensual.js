@@ -4,13 +4,15 @@ const estado = document.getElementById("estado-planificacion");
 const estadoGuardado = document.getElementById("estado-guardado");
 const cargaExitosa = document.getElementById("carga-exitosa");
 const borrar = document.getElementById("borrar-planificacion");
-const { zona, codigoPSR, fechaAgendada } = formulario.elements;
+const { zona, codigoPSR, fechaAgendada, accion } = formulario.elements;
 const agendar = new URLSearchParams(window.location.search).get("modo") === "agendar";
 const tituloPlanificacion = document.getElementById("titulo-planificacion");
 const fechaVisible = document.getElementById("fecha-nuevo-registro");
 const errorFecha = document.getElementById("error-fecha-agendada");
 const tiposRegistro = document.getElementById("tipos-registro-agenda");
 const camposPlanificacion = document.getElementById("campos-planificacion");
+const detallesPlanificacion = document.getElementById("detalles-planificacion");
+const errorItems = document.getElementById("error-items-planificacion");
 const botonesTipo = tiposRegistro.querySelectorAll("button");
 const mostrarFechaAgendada = prepararFechaAgenda(fechaVisible, fechaAgendada, actualizarTipoRegistro);
 const guardar = formulario.querySelector('button[type="submit"]');
@@ -53,11 +55,11 @@ function actualizarTipoRegistro() {
 }
 
 if (agendar) {
+  formulario.classList.add("modo-agendar");
   document.getElementById("menu-planificacion").href = "Agenda.html";
   const camposAgendar = document.getElementById("campos-agendar");
   camposAgendar.hidden = false;
   camposAgendar.disabled = false;
-  const detallesPlanificacion = document.getElementById("detalles-planificacion");
   detallesPlanificacion.hidden = true;
   detallesPlanificacion.disabled = true;
   for (const item of detallesPlanificacion.querySelectorAll('input[name="item"]')) {
@@ -78,6 +80,11 @@ if (agendar) {
   fechaAgendada.addEventListener("focus", actualizarTipoRegistro);
   loader.querySelector(".loader-texto").textContent = "Cargando agenda…";
   actualizarTipoRegistro();
+} else {
+  detallesPlanificacion.addEventListener("change", event => {
+    if (event.target.name === "item" && event.target.checked) errorItems.hidden = true;
+  });
+  accion.addEventListener("input", () => accion.setCustomValidity(""));
 }
 
 cargaExitosa.addEventListener("close", () => {
@@ -88,6 +95,8 @@ cargaExitosa.addEventListener("close", () => {
 
 function limpiarFormulario() {
   formulario.reset();
+  errorItems.hidden = true;
+  accion.setCustomValidity("");
   planificacionPendiente = undefined;
   selectorPSR.restablecer();
   if (agendar) {
@@ -114,6 +123,15 @@ formulario.addEventListener("submit", async event => {
   }
   if (agendar && (!tipoRegistro || !fechaAgendada.value)) return;
   const datos = new FormData(formulario);
+  const itemsPlanificacion = datos.getAll("item");
+  if (!agendar) {
+    if (!itemsPlanificacion.length) {
+      errorItems.hidden = false;
+      detallesPlanificacion.querySelector('input[name="item"]').focus();
+    }
+    accion.setCustomValidity(accion.value.trim() ? "" : "Ingresá la acción a realizar.");
+    if (!itemsPlanificacion.length || !accion.reportValidity()) return;
+  }
   let cargaPlanificacion;
   const esProspecto = agendar && tipoRegistro === "prospecto";
   if (esProspecto) {
@@ -133,7 +151,7 @@ formulario.addEventListener("submit", async event => {
     if (!psr || psr.zona !== zona.value) return;
     cargaPlanificacion = {
       zona: psr.zona, codigoPSR: psr.codigo,
-      items: agendar ? [datos.get("itemTarea")] : datos.getAll("item"),
+      items: agendar ? [datos.get("itemTarea")] : itemsPlanificacion,
       accion: agendar ? "" : datos.get("accion").trim()
     };
     if (agendar) cargaPlanificacion.fechaAgenda = fechaAgendada.value;

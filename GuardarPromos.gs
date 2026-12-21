@@ -102,10 +102,11 @@ function idPlanificacionValido(id) {
 function planificacionValida(carga) {
   return carga && claveCargaValida(carga.id)
     && [carga.zona, carga.codigoPSR].every(valor => typeof valor === 'string' && valor.trim() && valor.length <= 200)
-    && Array.isArray(carga.items) && carga.items.length <= ITEMS_PLANIFICACION.length
+    && Array.isArray(carga.items) && carga.items.length > 0 && carga.items.length <= ITEMS_PLANIFICACION.length
     && new Set(carga.items).size === carga.items.length && carga.items.every(item => ITEMS_PLANIFICACION.includes(item))
     && typeof carga.accion === 'string' && carga.accion.length <= 500
-    && (carga.fechaAgenda === undefined || (carga.items.length === 1 && fechaPlanificacionValida(carga.fechaAgenda)));
+    && (carga.fechaAgenda === undefined ? Boolean(carga.accion.trim())
+      : carga.items.length === 1 && fechaPlanificacionValida(carga.fechaAgenda));
 }
 
 function fechaPlanificacionValida(valor) {

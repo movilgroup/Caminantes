@@ -267,7 +267,9 @@ a:hover { background: #64676d; }
   padding: 10px 32px 10px 8px;
 }
 #planificacion #campos-agendar { padding: 0; border: 0; }
-#error-fecha-agendada { margin: 6px 0 0; color: #ffabab; font-size: 13px; }
+#error-fecha-agendada, #error-items-planificacion { margin: 6px 0 0; color: #ffabab; font-size: 13px; }
+.marca-obligatorio { color: #ff6876; }
+.modo-agendar .marca-obligatorio { display: none; }
 #planificacion #fecha-nuevo-registro { padding-right: 32px; }
 .fecha-agenda .selector-calendario { width: 32px; }
 .fecha-agenda .selector-calendario input { width: 100%; min-width: 0; }

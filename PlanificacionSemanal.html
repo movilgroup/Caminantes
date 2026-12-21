@@ -70,13 +70,13 @@
       </fieldset>
       <fieldset id="campos-planificacion">
         <div>
-          <label for="zona">Zona</label>
+          <label for="zona">Zona <span class="marca-obligatorio" aria-hidden="true">*</span></label>
           <select id="zona" name="zona" required>
             <option value="">Todas las zonas</option>
           </select>
         </div>
         <div class="buscador-psr">
-          <label for="codigo-psr">PSR</label>
+          <label for="codigo-psr">PSR <span class="marca-obligatorio" aria-hidden="true">*</span></label>
           <select id="codigo-psr" name="codigoPSR" required disabled>
             <option value="">Seleccioná un código PSR</option>
           </select>
@@ -89,8 +89,8 @@
         </select>
       </fieldset>
       <fieldset id="detalles-planificacion">
-        <fieldset>
-          <legend>Ítem a trabajar</legend>
+        <fieldset aria-describedby="error-items-planificacion">
+          <legend>Ítem a trabajar <span class="marca-obligatorio" aria-hidden="true">*</span></legend>
           <div class="estados-lotes opciones-planificacion">
             <label><input type="checkbox" name="item" value="ICB"> ICB</label>
             <label><input type="checkbox" name="item" value="VCF"> VCF</label>
@@ -99,10 +99,11 @@
             <label><input type="checkbox" name="item" value="Referidos"> Referidos</label>
             <label><input type="checkbox" name="item" value="Inactivo"> Inactivo</label>
           </div>
+          <p id="error-items-planificacion" role="status" hidden>Seleccioná al menos un ítem a trabajar.</p>
         </fieldset>
         <div>
-          <label for="accion">Acción a realizar</label>
-          <textarea id="accion" name="accion" rows="3" maxlength="500"></textarea>
+          <label for="accion">Acción a realizar <span class="marca-obligatorio" aria-hidden="true">*</span></label>
+          <textarea id="accion" name="accion" rows="3" maxlength="500" required></textarea>
         </div>
       </fieldset>
       <button class="boton-buscar" type="submit" disabled>Guardar planificación</button>
