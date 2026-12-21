@@ -6,7 +6,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 const produccion = process.env.NODE_ENV === 'production';
 const puerto = Number(process.env.PORT ?? process.env.PROMOS_PORT ?? 5518);
 const destino = process.env.PROMOS_SCRIPT_URL ??
-  'https://script.google.com/macros/s/AKfycbwW3PwBUcKy50WEADvQeIUZH10olrg71lvf-EULeXHRJaSCaB5KOGkiJaaasDFD6xT0/exec';
+  'https://script.google.com/macros/s/AKfycbzQrb6otn4rgIeXxIhZj2UsIk0WH6WRFuMHR83OxJMb7XAyU6PwhK-jzbWRjg6rHiLi/exec';
 const origen = new URL(process.env.PROMOS_ORIGIN ?? `http://127.0.0.1:${puerto}`).origin;
 const destinoValido = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(destino);
 if (produccion && (!origen.startsWith('https://') || !process.env.PROMOS_CUENTAS_JSON || !destinoValido)) {
@@ -52,7 +52,7 @@ setInterval(() => {
 const archivosPublicos = new Set([
   'index.html', 'Promocion.html', 'Promo.html', 'ConsultarLotes.html', 'PlanificacionSemanal.html', 'Agenda.html', 'secciones.css',
   'promo-api.js', 'identidad-seccion.js', 'campo-lote.js', 'campo-lote.css', 'selector-psr.js', 'planificacion-mensual.js',
-  'agenda-compartida.js', 'agenda.js',
+  'agenda-compartida.js', 'agenda.js', 'Referidos.html', 'referidos.js',
   'logo claro.png', 'logo_movil.png', 'loader.css', 'logo-loader.png'
 ]);
 const tipos = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };

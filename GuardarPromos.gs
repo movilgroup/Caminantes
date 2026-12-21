@@ -2,6 +2,8 @@ const PLANILLA_PROMOS = '14-2Ckyvn9vVv-NCQzeSb7as-j33Ttk2CfpbgQUHZWh0';
 const PESTANA_PROMOS = 'Seguimiento';
 const PLANILLA_PLANIFICACION = '1ICQXuGuZ8x4AQ-Zb7bZBxKIja3cFE0R4pA_Ajghdh4s';
 const PESTANA_PLANIFICACION = 'Planificacion';
+const PLANILLA_REFERIDOS = '1azVqPQLNTlsn0nUFya7MzZxhqyKJZ3ueFr3uPcoAlaQ';
+const PESTANA_REFERIDOS = 'Referidos';
 const COLUMNAS_PLANIFICACION = [
   'Fecha y hora', 'Mes', 'Caminante', 'Supervisor', 'Zona', 'Código PSR',
   'Nombre PSR', 'Ítems a trabajar', 'Acción a realizar', 'ID de carga'
@@ -42,6 +44,7 @@ function doPost(evento) {
       return responder({ ok: true });
     }
     const { vendedor, supervisor } = sesion;
+    if (accion === 'consultar_referidos') return responder(consultarReferidos(vendedor));
     if (accion === 'contexto') return responder({ vendedor, supervisor, psr: buscarPSR(propiedades, vendedor) });
     if (accion === 'contar_lotes') return responder({ cantidad: contarLotes(vendedor) });
     if (accion === 'contar_promociones_exitosas') {
@@ -85,6 +88,26 @@ function doPost(evento) {
   } catch {
     return responder({ error: 'request_failed' });
   }
+}
+
+function consultarReferidos(vendedor) {
+  const hoja = SpreadsheetApp.openById(PLANILLA_REFERIDOS).getSheetByName(PESTANA_REFERIDOS);
+  if (!hoja) return { error: 'invalid_sheet' };
+  const [encabezados, ...filas] = hoja.getDataRange().getDisplayValues();
+  const columnas = encabezados.map(normalizarNombre);
+  const indices = ['caminante', 'codigo', 'pos', 'fecha', 'nombre', 'estado', 'observaciones']
+    .map(columna => columnas.indexOf(columna));
+  if (indices.includes(-1)) return { error: 'invalid_headers' };
+
+  const caminante = normalizarNombre(vendedor);
+  const referidos = [];
+  for (const fila of filas) {
+    const [titular, codigo, pos, fecha, nombre, estado, observaciones] = indices.map(indice => fila[indice].trim());
+    if (!caminante || normalizarNombre(titular) !== caminante || normalizarNombre(estado) === 'venta') continue;
+    const psr = [codigo, pos].filter(Boolean).join(' - ');
+    referidos.push({ psr, fecha, nombre, estado, observaciones });
+  }
+  return { caminante: vendedor, referidos };
 }
 
 function claveCargaValida(id) {

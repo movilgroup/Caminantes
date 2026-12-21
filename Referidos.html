@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#111111">
+  <title>Referidos</title>
+  <link rel="icon" href="logo_movil.png">
+  <link rel="stylesheet" href="secciones.css">
+  <link rel="stylesheet" href="loader.css">
+</head>
+<body>
+  <div id="loader" class="loader-pantalla" role="status">
+    <img class="loader-logo" src="logo-loader.png" alt="">
+    <span class="loader-texto">Cargando referidos…</span>
+  </div>
+  <main class="consulta-lotes">
+    <header class="identidad-seccion">
+      <img src="logo%20claro.png" class="logo-seccion" alt="Claro">
+      <p id="nombre-usuario" class="nombre-usuario" hidden></p>
+    </header>
+    <h1>Referidos</h1>
+    <p id="estado-referidos" role="status" hidden></p>
+    <ul id="resultados-referidos" class="resultados-lotes" aria-label="Referidos asignados"></ul>
+    <a class="volver" href="index.html">Menú</a>
+    <footer class="pie-derechos">© MovilGroup 2026. Todos los derechos reservados.</footer>
+  </main>
+  <script src="promo-api.js"></script>
+  <script src="referidos.js"></script>
+</body>
+</html>

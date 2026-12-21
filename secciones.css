@@ -196,6 +196,21 @@ a:hover { background: #64676d; }
 .tarjeta-lote dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; margin: 0; }
 .tarjeta-lote dt { font-size: 13px; }
 .tarjeta-lote dd { margin: 0; font-weight: 700; }
+.tarjeta-referido dl > :nth-child(2) { text-align: right; }
+.tarjeta-referido dl > :nth-child(n + 3) { grid-column: 1 / -1; }
+.tarjeta-referido dt { font-size: 12px; }
+.tarjeta-referido dd { font-size: 14px; white-space: pre-wrap; }
+.tarjeta-referido .estado-referido {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #fff;
+}
+.estado-referido.sin-tratar { background: #a51d2d; border-color: #e36470; }
+.estado-referido.no-venta { background: #1b4c99; border-color: #7aafff; }
+.estado-referido.seguimiento { background: #9a4700; border-color: #ffab62; }
+.estado-referido.evaluando-cobertura { background: #53565b; border-color: #9b9da1; }
 .tarjeta-lote .promo-cargada { font-size: 13px; }
 .tarjeta-lote .promo-cargada dt { font-size: 12px; }
 
