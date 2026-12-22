@@ -3,10 +3,8 @@ const estado = document.getElementById("estado-referidos");
 const resultados = document.getElementById("resultados-referidos");
 const nombreUsuario = document.getElementById("nombre-usuario");
 const estilosDeEstado = new Map([
-  ["sin tratar", "sin-tratar"],
-  ["no venta", "no-venta"],
-  ["seguimiento", "seguimiento"],
-  ["evaluando cobertura", "evaluando-cobertura"]
+  ["contactado", "contactado"],
+  ["no contactado", "no-contactado"]
 ]);
 
 function crearTarjetaReferido({ psr, fecha, nombre, estado: situacion, observaciones }) {

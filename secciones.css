@@ -207,10 +207,8 @@ a:hover { background: #64676d; }
   border-radius: 5px;
   color: #fff;
 }
-.estado-referido.sin-tratar { background: #a51d2d; border-color: #e36470; }
-.estado-referido.no-venta { background: #1b4c99; border-color: #7aafff; }
-.estado-referido.seguimiento { background: #9a4700; border-color: #ffab62; }
-.estado-referido.evaluando-cobertura { background: #53565b; border-color: #9b9da1; }
+.estado-referido.contactado { background: #9a4700; border-color: #ffab62; }
+.estado-referido.no-contactado { background: #a51d2d; border-color: #e36470; }
 .tarjeta-lote .promo-cargada { font-size: 13px; }
 .tarjeta-lote .promo-cargada dt { font-size: 12px; }
 

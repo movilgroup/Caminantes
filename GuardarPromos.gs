@@ -95,15 +95,15 @@ function consultarReferidos(vendedor) {
   if (!hoja) return { error: 'invalid_sheet' };
   const [encabezados, ...filas] = hoja.getDataRange().getDisplayValues();
   const columnas = encabezados.map(normalizarNombre);
-  const indices = ['caminante', 'codigo', 'pos', 'fecha', 'nombre', 'estado', 'observaciones']
+  const indices = ['caminante', 'codigo', 'pos', 'fecha', 'nombre', 'estado', 'estado nuevo', 'observaciones']
     .map(columna => columnas.indexOf(columna));
   if (indices.includes(-1)) return { error: 'invalid_headers' };
 
   const caminante = normalizarNombre(vendedor);
   const referidos = [];
   for (const fila of filas) {
-    const [titular, codigo, pos, fecha, nombre, estado, observaciones] = indices.map(indice => fila[indice].trim());
-    if (!caminante || normalizarNombre(titular) !== caminante || normalizarNombre(estado) === 'venta') continue;
+    const [titular, codigo, pos, fecha, nombre, estadoAnterior, estado, observaciones] = indices.map(indice => fila[indice].trim());
+    if (!caminante || normalizarNombre(titular) !== caminante || normalizarNombre(estadoAnterior) === 'venta') continue;
     const psr = [codigo, pos].filter(Boolean).join(' - ');
     referidos.push({ psr, fecha, nombre, estado, observaciones });
   }
