@@ -12,6 +12,7 @@
   <meta name="theme-color" content="#000000">
 
   <link rel="stylesheet" href="loader.css">
+  <link rel="stylesheet" href="menu-navegacion.css">
   <style>
     * { box-sizing: border-box; }
 
@@ -210,6 +211,7 @@
   </dialog>
 
   <script src="promo-api.js"></script>
+  <script src="menu-navegacion.js"></script>
   <script src="agenda-compartida.js"></script>
   <script>
     const contenidoMenu = document.querySelector(".contenido-menu");
@@ -283,6 +285,7 @@
       seccionLogin.hidden = true;
       resumenMenu.hidden = false;
       opcionesMenu.hidden = false;
+      menuNavegacion.mostrar(true);
       pieMenu.hidden = false;
     }
 
@@ -355,6 +358,7 @@
       nombreUsuario.textContent = "";
       nombreUsuario.hidden = true;
       opcionesMenu.hidden = true;
+      menuNavegacion.mostrar(false);
       pieMenu.hidden = true;
       seccionLogin.hidden = false;
     }

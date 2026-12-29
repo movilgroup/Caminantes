@@ -1,0 +1,64 @@
+.con-menu-navegacion { position: relative; }
+
+.menu-navegacion {
+  color: #fff;
+}
+
+.menu-navegacion[open] {
+  padding-block-start: 48px;
+  margin-block-end: 16px;
+}
+
+.menu-navegacion summary {
+  position: absolute;
+  inset-block-start: max(16px, env(safe-area-inset-top));
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #666;
+  border-radius: 10px;
+  background: #212121;
+  cursor: pointer;
+  list-style: none;
+}
+.menu-navegacion summary::-webkit-details-marker { display: none; }
+.menu-navegacion summary span {
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 -6px currentColor, 0 6px currentColor;
+}
+.menu-navegacion[open] summary, .menu-navegacion summary:hover {
+  background: #a51d2d;
+  border-color: #e36470;
+}
+
+.menu-navegacion nav {
+  display: grid;
+  gap: 4px;
+  padding-block: 6px;
+  background: #191919;
+  /* Extiende el fondo hasta los bordes sin ensanchar la página ni superponer el contenido. */
+  border-image: linear-gradient(#191919 0 0) fill 0 / 0 / 0 100vmax;
+}
+
+.menu-navegacion nav a {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.menu-navegacion nav a:hover { background: #343434; }
+.menu-navegacion nav a[aria-current="page"] { border-color: #e36470; background: #a51d2d; }
