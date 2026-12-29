@@ -128,8 +128,9 @@ function planificacionValida(carga) {
     && Array.isArray(carga.items) && carga.items.length > 0 && carga.items.length <= ITEMS_PLANIFICACION.length
     && new Set(carga.items).size === carga.items.length && carga.items.every(item => ITEMS_PLANIFICACION.includes(item))
     && typeof carga.accion === 'string' && carga.accion.length <= 500
-    && (carga.fechaAgenda === undefined ? Boolean(carga.accion.trim())
-      : carga.items.length === 1 && fechaPlanificacionValida(carga.fechaAgenda));
+    && fechaPlanificacionValida(carga.fechaAgenda)
+    && (carga.tipo === 'tarea' ? carga.items.length === 1
+      : carga.tipo === undefined && Boolean(carga.accion.trim()));
 }
 
 function fechaPlanificacionValida(valor) {
@@ -149,10 +150,9 @@ function prospectoValido(carga) {
 }
 
 function estadoPlanificacionValido(carga) {
-  if (!carga || !idPlanificacionValido(carga.id) || !['Sí', 'No', ''].includes(carga.cumplio)
+  if (!carga || !idPlanificacionValido(carga.id) || carga.cumplio !== undefined
     || typeof carga.observaciones !== 'string' || carga.observaciones.length > MAX_OBSERVACIONES) return false;
-  if (carga.cumplio !== 'No') return carga.fechaAgenda === '';
-  return fechaPlanificacionValida(carga.fechaAgenda);
+  return carga.fechaAgenda === '' || fechaPlanificacionValida(carga.fechaAgenda);
 }
 
 function prepararEncabezadosPlanificacion(hoja, ultimaFila) {
@@ -260,7 +260,7 @@ function guardarPlanificacion(carga, perfil, psr) {
       const fecha = Utilities.parseDate(carga.fechaAgenda, ZONA_HORARIA_PROMOS, 'yyyy-MM-dd');
       hoja.getRange(nroFila, ancho + 3).setNumberFormat('dd/MM/yyyy');
       const prospecto = carga.prospecto;
-      fila.push('', textoSeguroPlanificacion(carga.observaciones), fecha, '', prospecto ? 'prospecto' : 'tarea');
+      fila.push('', textoSeguroPlanificacion(carga.observaciones), fecha, '', prospecto ? 'prospecto' : (carga.tipo ?? ''));
       if (prospecto) {
         hoja.getRange(nroFila, ancho + 9).setNumberFormat('@');
         fila.push(...[prospecto.nombre, prospecto.fantasia, prospecto.domicilio, prospecto.telefono, prospecto.email]
@@ -294,14 +294,14 @@ function actualizarEstadoPlanificacion(carga, perfil) {
     if (normalizarNombre(vendedor) !== normalizarNombre(perfil.vendedor)) return { error: 'record_not_found' };
     if (!prepararEncabezadosPlanificacion(hoja, ultimaFila)) return { error: 'invalid_headers' };
 
-    const inicio = COLUMNAS_PLANIFICACION.length + 1;
-    const rango = hoja.getRange(nroFila, inicio, 1, COLUMNAS_ESTADO_PLANIFICACION.length);
-    const [[cumplio, observaciones, agenda, modificada]] = rango.getValues();
+    const inicio = COLUMNAS_PLANIFICACION.length + 2; // Observaciones; no se modifica Cumplió.
+    const rango = hoja.getRange(nroFila, inicio, 1, COLUMNAS_ESTADO_PLANIFICACION.length - 1);
+    const [[observaciones, agenda, modificada]] = rango.getValues();
     const responsable = hoja.getRange(nroFila, COLUMNA_MODIFICADO_POR);
     const texto = carga.observaciones.trim();
     const fecha = carga.fechaAgenda || fechaRegistroLote(agenda) || fechaRegistroLote(fechaCarga);
-    if (modificada instanceof Date && cumplio === carga.cumplio
-      && observaciones === texto && (!carga.fechaAgenda || fechaRegistroLote(agenda) === carga.fechaAgenda)
+    if (modificada instanceof Date && observaciones === texto
+      && (!carga.fechaAgenda || fechaRegistroLote(agenda) === carga.fechaAgenda)
       && responsable.getValue() === perfil.vendedor) {
       return { id: carga.id, fecha, fechaModificacion: modificada.toISOString() };
     }
@@ -309,9 +309,9 @@ function actualizarEstadoPlanificacion(carga, perfil) {
     const ahora = new Date();
     if (carga.fechaAgenda && carga.fechaAgenda < fechaRegistroLote(ahora)) return { error: 'past_date' };
     const fechaAgendada = carga.fechaAgenda ? Utilities.parseDate(carga.fechaAgenda, ZONA_HORARIA_PROMOS, 'yyyy-MM-dd') : agenda;
-    hoja.getRange(nroFila, inicio + 2).setNumberFormat('dd/MM/yyyy');
-    hoja.getRange(nroFila, inicio + 3).setNumberFormat('dd/MM/yyyy HH:mm:ss');
-    rango.setValues([[carga.cumplio, textoSeguroPlanificacion(texto), fechaAgendada, ahora]]);
+    hoja.getRange(nroFila, inicio + 1).setNumberFormat('dd/MM/yyyy');
+    hoja.getRange(nroFila, inicio + 2).setNumberFormat('dd/MM/yyyy HH:mm:ss');
+    rango.setValues([[textoSeguroPlanificacion(texto), fechaAgendada, ahora]]);
     responsable.setValue(textoSeguroPlanificacion(perfil.vendedor));
     SpreadsheetApp.flush();
     return { id: carga.id, fecha, fechaModificacion: ahora.toISOString() };

@@ -26,7 +26,7 @@ const camposFechaEditor = document.getElementById("campos-fecha-editor");
 const fechaEditor = document.getElementById("fecha-edicion-agenda");
 const calendarioEditor = document.getElementById("calendario-edicion-agenda");
 const estadoEditor = document.getElementById("estado-editor-agenda");
-const casillas = formulario.elements.cumplio;
+const reagendarEdicion = document.getElementById("reagendar-edicion");
 const mensajeFechaPasada = "Elegí la fecha de hoy o una posterior.";
 const mostrarFechaEditor = prepararFechaAgenda(fechaEditor, calendarioEditor, validarFechaEditor);
 const registroExitoso = document.getElementById("carga-exitosa");
@@ -52,6 +52,7 @@ function validarFechaEditor() {
 function mostrarCampoAgenda(mostrar) {
   camposFechaEditor.hidden = !mostrar;
   camposFechaEditor.disabled = !mostrar;
+  reagendarEdicion.setAttribute("aria-expanded", String(mostrar));
   if (mostrar) validarFechaEditor();
   else if (estadoEditor.textContent === mensajeFechaPasada) mostrarEstadoEditor("");
 }
@@ -59,24 +60,20 @@ function mostrarCampoAgenda(mostrar) {
 function abrirEditor(actividad) {
   edicion = actividad;
   document.getElementById("psr-editor-agenda").textContent = tituloActividad(actividad);
-  for (const casilla of casillas) casilla.checked = casilla.value === actividad.cumplio;
   formulario.elements.observaciones.value = actividad.observaciones ?? "";
   calendarioEditor.min = fechaLocalDeHoy();
-  calendarioEditor.value = actividad.fecha >= calendarioEditor.min ? actividad.fecha : "";
+  calendarioEditor.value = "";
   mostrarFechaEditor();
-  mostrarCampoAgenda(actividad.cumplio === "No");
+  mostrarCampoAgenda(false);
   estadoEditor.hidden = true;
   editor.showModal();
 }
 
-for (const casilla of casillas) {
-  casilla.addEventListener("change", () => {
-    if (casilla.checked) {
-      for (const otra of casillas) otra.checked = otra === casilla;
-    }
-    mostrarCampoAgenda(casilla.checked && casilla.value === "No");
-  });
-}
+reagendarEdicion.addEventListener("click", () => {
+  const mostrar = camposFechaEditor.hidden;
+  mostrarCampoAgenda(mostrar);
+  if (mostrar) fechaEditor.focus();
+});
 
 cerrarEditor.addEventListener("click", () => editor.close());
 loader.addEventListener("cancel", event => event.preventDefault());
@@ -104,10 +101,9 @@ formulario.addEventListener("submit", async event => {
   event.preventDefault();
   if (guardandoEstado || !edicion) return;
   const datos = new FormData(formulario);
-  const cumplio = datos.get("cumplio") ?? "";
   const observaciones = datos.get("observaciones").trim();
-  const fechaAgenda = cumplio === "No" ? calendarioEditor.value : "";
-  if (cumplio === "No" && (!fechaAgenda || !validarFechaEditor())) return;
+  const fechaAgenda = camposFechaEditor.hidden ? "" : calendarioEditor.value;
+  if (!camposFechaEditor.hidden && (!fechaAgenda || !validarFechaEditor())) return;
 
   let fechaNueva;
   guardandoEstado = true;
@@ -115,7 +111,7 @@ formulario.addEventListener("submit", async event => {
   textoLoader.textContent = "Guardando en Google Sheets…";
   loader.showModal();
   try {
-    const respuesta = await promoApi.actualizarEstadoPlanificacion({ id: edicion.id, cumplio, observaciones, fechaAgenda });
+    const respuesta = await promoApi.actualizarEstadoPlanificacion({ id: edicion.id, observaciones, fechaAgenda });
     if (respuesta.error === "authentication_required") {
       window.location.replace("index.html");
       return;
@@ -194,7 +190,7 @@ function detallesActividad(actividad) {
     return [
       ["Zona", actividad.zona],
       ["Ítems a trabajar", actividad.items.join(", ")],
-      ["Acción", actividad.accion]
+      ["Acción", actividad.accion, "texto-en-recuadro"]
     ];
   }
   return [];
@@ -222,7 +218,7 @@ function crearFicha(actividad) {
   const datosDevolucion = crearDatosAgenda([
     ["Cumplió", actividad.cumplio || "Sin indicar", estiloCumplio],
     ["Agenda", formatearFechaAgenda(actividad.fecha), "fecha-devolucion"],
-    ["Observación", actividad.observaciones]
+    ["Observación", actividad.observaciones, "texto-en-recuadro"]
   ]);
   const actualizar = document.createElement("button");
   actualizar.type = "button";

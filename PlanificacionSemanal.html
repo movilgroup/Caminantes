@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#111111">
-  <title>Planificación Mensual</title>
+  <title>Planificación</title>
   <link rel="icon" href="logo_movil.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css">
   <link rel="stylesheet" href="secciones.css">
@@ -20,11 +20,11 @@
       <img src="logo%20claro.png" class="logo-seccion" alt="Claro">
       <p id="nombre-usuario" class="nombre-usuario" hidden></p>
     </header>
-    <h1 id="titulo-planificacion">Planificación Mensual</h1>
+    <h1 id="titulo-planificacion">Planificación</h1>
     <p id="estado-planificacion" role="status" hidden></p>
     <form id="planificacion" hidden>
       <fieldset id="campos-agendar" class="fecha-agenda" hidden disabled>
-        <label for="fecha-nuevo-registro">Fecha</label>
+        <label for="fecha-nuevo-registro"><span id="etiqueta-fecha-agendada">Fecha de agendamiento</span> <span class="marca-obligatorio" aria-hidden="true">*</span></label>
         <div class="filtro-fecha">
           <input id="fecha-nuevo-registro" type="text" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off" aria-describedby="error-fecha-agendada" required>
           <div class="selector-calendario">

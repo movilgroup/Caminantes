@@ -317,6 +317,13 @@ a:hover { background: #64676d; }
 .ficha-agenda .tarjeta-lote dl > :last-child { grid-column: 1 / -1; }
 .ficha-agenda .tarjeta-lote dt { font-size: 11px; }
 .ficha-agenda .tarjeta-lote dd { font-size: 13px; white-space: pre-wrap; }
+.ficha-agenda dd.texto-en-recuadro {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid #666;
+  border-radius: 8px;
+  background: #191919;
+}
 .contacto-prospecto {
   width: 100%;
   min-width: 0;
@@ -364,9 +371,20 @@ a:hover { background: #64676d; }
 #editor-agenda fieldset { margin: 0; justify-content: flex-start; border: 1px solid #666; border-radius: 10px; }
 #editor-agenda #campos-fecha-editor { padding: 0; border: 0; }
 .leyenda-fecha { padding: 0; margin-bottom: 4px; }
-#editor-agenda fieldset label { display: flex; align-items: center; gap: 6px; min-height: 36px; }
-#editor-agenda label:has(input[value="Sí"]) { color: #80e69a; }
-#editor-agenda label:has(input[value="No"]) { color: #ff6876; }
+.encabezado-observaciones-agenda { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+#reagendar-edicion {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #666;
+  border-radius: 10px;
+  background: #212121;
+  color: inherit;
+  cursor: pointer;
+}
+#reagendar-edicion:hover, #reagendar-edicion[aria-expanded="true"] { background: #a51d2d; border-color: #e36470; }
 #editor-agenda textarea { display: block; resize: vertical; }
 #editor-agenda #fecha-edicion-agenda { padding-right: 32px; }
 #editor-agenda #fecha-edicion-agenda.seleccionado { background: #a51d2d; border-color: #e36470; }
