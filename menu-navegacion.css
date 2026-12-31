@@ -1,3 +1,4 @@
+:root { container-type: inline-size; }
 .con-menu-navegacion { position: relative; }
 
 .menu-navegacion {
@@ -40,13 +41,14 @@
 .menu-navegacion nav {
   display: grid;
   gap: 4px;
+  inline-size: 100cqw;
+  margin-inline: calc((100% - 100cqw) / 2);
   padding-block: 6px;
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
   background: #191919;
-  /* Extiende el fondo hasta los bordes sin ensanchar la página ni superponer el contenido. */
-  border-image: linear-gradient(#191919 0 0) fill 0 / 0 / 0 100vmax;
 }
 
-.menu-navegacion nav a {
+.menu-navegacion nav :is(a, button) {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -56,9 +58,12 @@
   border-radius: 7px;
   background: transparent;
   color: #fff;
-  font-size: 14px;
+  font: 14px/1.5 Arial, sans-serif;
   font-weight: 700;
   text-decoration: none;
+  cursor: pointer;
 }
-.menu-navegacion nav a:hover { background: #343434; }
+.menu-navegacion nav :is(a, button):hover { background: #343434; }
 .menu-navegacion nav a[aria-current="page"] { border-color: #e36470; background: #a51d2d; }
+.menu-navegacion nav button { border-color: #666; }
+.menu-navegacion nav button:disabled { opacity: .65; cursor: wait; }

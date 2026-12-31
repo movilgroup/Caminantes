@@ -140,7 +140,7 @@ formulario.addEventListener("submit", async event => {
       errorItems.hidden = false;
       detallesPlanificacion.querySelector('input[name="item"]').focus();
     }
-    accion.setCustomValidity(accion.value.trim() ? "" : "Ingresá la acción a realizar.");
+    accion.setCustomValidity(accion.value.trim() ? "" : "Escribí un comentario sobre la acción a realizar.");
     if (!itemsPlanificacion.length || !accion.reportValidity()) return;
   }
   let cargaPlanificacion;

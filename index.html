@@ -363,12 +363,12 @@
       seccionLogin.hidden = false;
     }
 
-    cerrarSesion.addEventListener("click", async () => {
-      const confirmada = await promoApi.salir().catch(() => false);
+    menuNavegacion.alCerrarSesion(confirmada => {
       mostrarLogin();
       usuario.focus();
       if (!confirmada) estado.textContent = "Se cerró la sesión en este navegador, pero Google no confirmó la salida.";
     });
+    cerrarSesion.addEventListener("click", menuNavegacion.salir);
 
     function restaurarMenu() {
       if (!promoApi.haySesion()) {

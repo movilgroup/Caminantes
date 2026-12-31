@@ -11,8 +11,9 @@ const menuNavegacion = (() => {
 
   const enlaces = document.createElement("nav");
   enlaces.setAttribute("aria-label", "Menú principal");
-  const paginaActual = window.location.pathname.split("/").pop();
+  const paginaActual = window.location.pathname.split("/").pop() || "index.html";
   for (const [texto, ruta] of [
+    ["Inicio", "index.html"],
     ["Promoción", "Promocion.html"],
     ["Planificación", "PlanificacionSemanal.html"],
     ["Agenda", "Agenda.html"],
@@ -24,6 +25,22 @@ const menuNavegacion = (() => {
     if (paginaActual === ruta) enlace.setAttribute("aria-current", "page");
     enlaces.append(enlace);
   }
+
+  const botonSalir = document.createElement("button");
+  botonSalir.type = "button";
+  botonSalir.textContent = "Cerrar sesión";
+  enlaces.append(botonSalir);
+
+  let alSalir = () => window.location.replace("index.html");
+  async function salir() {
+    if (botonSalir.disabled) return;
+    botonSalir.disabled = true;
+    const confirmada = await promoApi.salir().catch(() => false);
+    mostrar(false);
+    botonSalir.disabled = false;
+    alSalir(confirmada);
+  }
+  botonSalir.addEventListener("click", salir);
 
   function mostrar(visible) {
     menu.hidden = !visible;
@@ -45,5 +62,10 @@ const menuNavegacion = (() => {
       boton.focus();
     }
   });
-  return { mostrar };
+  window.addEventListener("pageshow", event => {
+    if (event.persisted && paginaActual !== "index.html" && !promoApi.haySesion()) {
+      window.location.replace("index.html");
+    }
+  });
+  return { mostrar, salir, alCerrarSesion: callback => { alSalir = callback; } };
 })();
